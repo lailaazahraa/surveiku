@@ -56,9 +56,9 @@ input,select,textarea{font:inherit;color:var(--ink);background:var(--row);border
 @media(max-width:900px){.app{display:block}aside{position:fixed;top:0;right:0;height:100%;width:270px;max-width:82vw;transform:translateX(105%);transition:transform .25s;z-index:30;box-shadow:-8px 0 30px rgba(0,0,0,.25)}.open aside{transform:none}.open #ov{display:block}#mb{display:flex}main{padding:66px 16px 40px}.st{grid-template-columns:1fr 1fr}.ar{grid-template-columns:110px 1fr 50px}.sc,.it{grid-template-columns:1fr repeat(5,34px)}.qb{grid-template-columns:1fr}.qb .qo{grid-column:auto}}
 .solo .app{display:block}.solo aside,.solo #mb,.solo #ov{display:none!important}.solo main{margin:0 auto;padding:28px 20px 60px}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
-<base target="_blank">
 </head>
 <body>
 <div class="app">
@@ -80,12 +80,6 @@ input,select,textarea{font:inherit;color:var(--ink);background:var(--row);border
 <div class="md" id="cm"><div class="card"><h3 style="margin-bottom:6px">Hapus survei?</h3><p class="note" id="ct" style="margin:0 0 14px"></p><button class="btn" id="cy" type="button">Hapus</button> <button class="btn g" id="cn" type="button">Batal</button></div></div>
 <div class="md" id="sm"><div class="card"><h3 style="margin-bottom:4px">Bagikan survei</h3><p class="note" id="sn" style="margin:0 0 14px"></p><label class="note">Tautan untuk mengisi (hanya halaman survei, seperti Google Form)</label><div style="display:flex;gap:8px;margin:4px 0 14px"><input id="sl1" readonly><button class="btn" data-cp="sl1" type="button">Salin</button></div><label class="note">Tautan untuk melihat hasil</label><div style="display:flex;gap:8px;margin:4px 0 14px"><input id="sl2" readonly><button class="btn g" data-cp="sl2" type="button">Salin</button></div><div id="sw" style="display:none;margin:0 0 14px"><p class="note" style="margin:0 0 6px">Halaman ini dibuka dari pratinjau, jadi alamat webnya belum benar. Isi alamat web GitHub Pages Anda sekali, lalu tautan di atas otomatis benar.</p><div style="display:flex;gap:8px"><input id="si" placeholder="https://usernamekamu.github.io/namarepo/"><button class="btn g" id="ssv" type="button">Simpan</button></div></div><p style="margin:0"><button class="btn g" id="sz" type="button">Tutup</button></p></div></div>
 <div class="md" id="md"><div class="card"><h3 id="mt" style="margin-bottom:10px"></h3><textarea id="mx" readonly></textarea><p style="margin:12px 0 0"><button class="btn" id="mc">Salin</button> <button class="btn g" id="mz">Tutup</button></p></div></div>
-<script>
-window.FIREBASE_CONFIG=null;
-window.GOOGLE_CLIENT_ID='';
-window.DB_BLOB='';
-window.LOGIN_PROVIDERS=['google'];
-</script>
 <script>
 var D=[["Tarif dan biaya",["Tarif yang dikenakan terjangkau dan sesuai anggaran","Penyesuaian tarif pada jam sibuk masih wajar","Biaya perjalanan sepadan dengan jarak yang ditempuh"]],
 ["Promo dan transparansi",["Promo atau diskon yang diberikan menarik dan membantu","Rincian biaya transparan sebelum pesanan dikonfirmasi","Metode pembayaran non tunai berfungsi dengan lancar"]],
@@ -114,6 +108,7 @@ function stat(a){var n=a.length;if(!n)return null;var m=a.reduce(function(x,y){r
 function csi(sv){var a=[];sv.qs.forEach(function(q,j){if(q.type=='likert')a=a.concat(nm(sv,j))});var s=stat(a);return s?s.m/5*100:null}
 function sbar(a){var h='<div class="sb">';for(var k=1;k<=5;k++){var p=a.filter(function(x){return x==k}).length/a.length*100;h+='<i style="width:'+p+'%;background:'+CL[k-1]+'" title="'+LB[k-1]+': '+p.toFixed(0)+'%"></i>'}return h+'</div>'}
 function sv_(id){return st.s.filter(function(s){return s.id==id})[0]||st.s[0]}
+/* ===== Uji validitas (Pearson, r hitung vs r tabel 5%) dan reliabilitas (Cronbach Alpha) ===== */
 function avg(a){return a.reduce(function(x,y){return x+y},0)/a.length}
 function vr2(a){var m=avg(a);return a.reduce(function(x,y){return x+(y-m)*(y-m)},0)/(a.length-1)}
 function pear(x,y){var mx=avg(x),my=avg(y),a=0,b=0,c=0;for(var i=0;i<x.length;i++){a+=(x[i]-mx)*(y[i]-my);b+=(x[i]-mx)*(x[i]-mx);c+=(y[i]-my)*(y[i]-my)}return b&&c?a/Math.sqrt(b*c):NaN}
@@ -131,6 +126,7 @@ h+='<div class="st" style="grid-template-columns:repeat(3,1fr);margin-bottom:14p
 h+='<table><tr><th>Pernyataan</th><th>r hitung</th><th>r tabel</th><th>Keputusan</th></tr>';
 v.it.forEach(function(x){h+='<tr><td>'+E(x.t)+'</td><td>'+(isNaN(x.r)?'-':x.r.toFixed(3))+'</td><td>'+v.rc.toFixed(3)+'</td><td class="'+(x.ok?'ok':'no')+'">'+(x.ok?'Valid':'Tidak valid')+'</td></tr>'});
 return h+'</table></div>'}
+/* ===== Ekspor PDF ===== */
 async function pdf(){var s=sv_(arg),J=window.jspdf;
 if(!J||!J.jsPDF){alert('Library PDF belum termuat. Periksa koneksi internet lalu muat ulang halaman.');return}
 var d=new J.jsPDF({unit:'pt',format:'a4'}),c=csi(s),v=vr(s),n=st.r[s.id].length,y=44,all=[];
@@ -148,7 +144,7 @@ try{if(window.claude&&claude.use)dl=await claude.use('downloads')}catch(e){}
 if(dl){try{await dl.save({filename:fn,data:buf})}catch(e){}}else d.save(fn)}
 function go(v,id){document.body.classList.remove('open');cur=v;arg=id;render();window.scrollTo(0,0)}
 $('#mb').onclick=function(){document.body.classList.toggle('open')};$('#ov').onclick=function(){document.body.classList.remove('open')};
-function render(){var nk={fill:'pickfill',res:'pickres',edit:'new'}[cur]||cur;document.querySelectorAll('.nv[data-go]').forEach(function(b){b.classList.toggle('on',b.dataset.go==nk)});({home:home,new:nw,fill:fill,res:res,pickfill:function(){pick('fill')},pickres:function(){pick('res')},edit:function(){nw(arg)},setup:setupView,gset:gsetView,stat:statView,load:function(){M.innerHTML='<div class="card"><p class="note" style="margin:0">Memuat survei...</p></div>'},nf:function(){M.innerHTML='<div class="card"><h3 style="margin-bottom:6px">Survei tidak ditemukan</h3><p class="note" style="margin:0">Tautan salah atau survei sudah dihapus pembuatnya.</p></div>'}})[cur]()}
+function render(){var nk={fill:'pickfill',res:'pickres',edit:'new'}[cur]||cur;document.querySelectorAll('.nv[data-go]').forEach(function(b){b.classList.toggle('on',b.dataset.go==nk)});({home:home,new:nw,fill:fill,res:res,pickfill:function(){pick('fill')},pickres:function(){pick('res')},edit:function(){nw(arg)},stat:statView,load:function(){M.innerHTML='<div class="card"><p class="note" style="margin:0">Memuat survei...</p></div>'},nf:function(){M.innerHTML='<div class="card"><h3 style="margin-bottom:6px">Survei tidak ditemukan</h3><p class="note" style="margin:0">Tautan salah atau survei sudah dihapus pembuatnya.</p></div>'}})[cur]()}
 function home(){var n=0,c=csi(st.s[0]),ag={};st.s[0].qs.forEach(function(q){if(q.type=='likert')ag[q.g]=1});var na=Object.keys(ag).length;st.s.forEach(function(s){n+=st.r[s.id].length});
 var h='<div class="card hero"><span class="tg">PLATFORM SURVEI ALL-IN-ONE</span><h1>Buat survei, kumpulkan jawaban, baca hasilnya.</h1><p>Susun kuesioner dengan berbagai tipe pertanyaan, bagikan ke responden, lalu lihat statistik Mean, Median, dan SD, indeks kepuasan, uji validitas dan reliabilitas, serta unduh laporan PDF secara otomatis.</p><p style="margin-top:18px"><button class="btn w" data-go="new">Buat Survei Baru</button> <button class="btn" style="background:rgba(255,255,255,.2)" data-go="res" data-id="s1">Lihat Hasil</button></p></div>';
 h+='<div class="st"><div class="card"><b>'+st.s.length+'</b><span>Total survei</span></div><div class="card"><b>'+n+'</b><span>Total responden</span></div><div class="card"><b>'+na+'</b><span>Aspek penilaian (survei utama)</span></div><div class="card"><b>'+(c==null?'-':c.toFixed(1)+'%')+'</b><span>CSI survei utama</span></div></div>';
@@ -156,7 +152,7 @@ h+='<div class="card"><h3 style="margin-bottom:8px">Daftar Survei</h3><table><tr
 st.s.forEach(function(s,i){h+='<tr><td><b>'+E(s.title)+'</b>'+(s.ownerName?'<div class="note">Dibuat oleh '+E(s.ownerName)+'</div>':'')+'</td><td>'+s.qs.length+'</td><td>'+st.r[s.id].length+'</td><td><button class="btn s" data-go="fill" data-id="'+s.id+'">Isi</button> <button class="btn s g" data-go="res" data-id="'+s.id+'">Hasil</button> <button class="btn s g" data-share="'+s.id+'">Bagikan</button>'+(i&&canDel(s)?' <button class="btn s g" data-go="edit" data-id="'+s.id+'">Edit</button> <button class="btn s g" data-del="'+s.id+'">Hapus</button>':'')+'</td></tr>'});
 M.innerHTML=h+'</table></div>'}
 var LN={google:'Google',apple:'Apple',microsoft:'Microsoft',github:'GitHub'};
-function provs(){var C=window.CLOUD;return C&&C.local?(window.GID?['google']:['local']):(window.LOGIN_PROVIDERS||['google'])}
+function provs(){return['local']}
 function plab(p){return p=='local'?'Masuk':'Masuk dengan '+(LN[p]||p)}
 function loginBtns(){return provs().map(function(p){return'<button class="btn" data-lp="'+p+'" style="margin:4px 8px 0 0">'+plab(p)+'</button>'}).join('')}
 function gateNew(){var C=window.CLOUD;if(C&&C.local&&C.user&&C.user.role!='pembuat')return'<div class="card" id="gn"><b>Anda masuk sebagai Responden</b><p class="note" style="margin:4px 0 8px">Untuk membuat survei, keluar lalu masuk sebagai Pembuat survei.</p><button class="btn g" data-lo="1">Keluar</button></div>';return C&&C.on&&!C.user?'<div class="card" id="gn"><b>Masuk untuk membuat survei</b><p class="note" style="margin:4px 0 8px">Membuat survei memerlukan akun (tanpa password, cukup lewat akun yang Anda punya).</p>'+loginBtns()+'</div>':''}
@@ -176,6 +172,7 @@ function fillUser(){var C=window.CLOUD;return C&&C.on&&C.user?'<p class="note" s
 function after(s){if(solo)M.innerHTML='<div class="hd"><div><h1>'+E(s.title)+'</h1></div></div><div class="card"><h3 style="margin-bottom:6px">Terima kasih!</h3><p class="note">Jawaban Anda sudah terkirim.</p><p><button class="btn" data-go="res" data-id="'+s.id+'">Lihat hasil</button></p></div>';else go('res',s.id)}
 function doDel(i){if(window.CLOUD&&window.CLOUD.on){window.CLOUD.delSurvey(i).catch(function(e){stamp('Gagal menghapus: '+e.message)});return}st.s=st.s.filter(function(x){return x.id!=i});delete st.r[i];save();home()}
 $('#cn').onclick=function(){$('#cm').classList.remove('on')};
+/* ===== Analisis Data: uji statistik ===== */
 var SL=(function(){
 function lg(x){var c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.001208650973866179,-0.000005395239384953],y=x,t=x+5.5;t-=(x+.5)*Math.log(t);var s=1.000000000190015;for(var j=0;j<6;j++)s+=c[j]/++y;return -t+Math.log(2.5066282746310005*s/x)}
 function bcf(a,b,x){var m,m2,aa,c=1,d,del,h,qab=a+b,qap=a+1,qam=a-1;d=1-qab*x/qap;if(Math.abs(d)<1e-30)d=1e-30;d=1/d;h=d;for(m=1;m<=500;m++){m2=2*m;aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<1e-30)d=1e-30;c=1+aa/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;h*=d*c;aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<1e-30)d=1e-30;c=1+aa/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;del=d*c;h*=del;if(Math.abs(del-1)<1e-14)break}return h}
@@ -219,6 +216,183 @@ if(o){var rows=[['(Konstanta)',f4(o.b[0]),f4(o.se[0]),'-',f4(o.t[0]),f4(o.p[0])]
 h+='<div class="card"><h3 style="margin-bottom:8px">Regresi Linear Berganda</h3><p class="note" style="margin:0 0 8px">Variabel terikat: <b>'+E(N[yi])+'</b></p>'+tbl(['Ringkasan Model','R','R Square','Adjusted R Square','F','df','Sig. F'],[[' ',f4(Math.sqrt(o.r2)),f4(o.r2),f4(o.adj),f4(o.F),o.df1+' ; '+o.df2,f4(o.pF)]])+'<div style="height:12px"></div>'+tbl(['Variabel','B','Std. Error','Beta','t','Sig.'],rows)+'</div>'}
 else h+='<div class="card note">Regresi tidak dapat dihitung (data terlalu sedikit atau antarvariabel bergantung sempurna).</div>'}
 $('#sxr').innerHTML=h}}
+/* ===== Laporan lengkap (PDF) ===== */
+var LOGO='data:image/jpeg;base64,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';
+var MON=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+function fc(x,d){return Number(x).toFixed(d==null?2:d).replace('.',',')}
+function crit(c){return c>=81?'Sangat Puas':c>=66?'Puas':c>=51?'Cukup Puas':c>=35?'Kurang Puas':'Tidak Puas'}
+function alphaM(R){var k=R[0].length,sv=0,t=R.map(function(r){return r.reduce(function(a,b){return a+b},0)});for(var j=0;j<k;j++)sv+=vr2(R.map(function(r){return r[j]}));var vt=vr2(t);return vt>0?k/(k-1)*(1-sv/vt):NaN}
+function rmetrics(s){var rows=st.r[s.id],M={n:rows.length,js:[],ch:[],tx:[]};
+s.qs.forEach(function(q,j){if(q.type=='likert')M.js.push(j);else if(q.type=='text')M.tx.push(j);else M.ch.push(j)});M.k=M.js.length;
+M.texts=[];M.tx.forEach(function(j){col(s,j).forEach(function(v){if(String(v).trim())M.texts.push(String(v).trim())})});if(!M.k)return M;
+var gs={},go=[];M.js.forEach(function(j){var g=s.qs[j].g;if(!gs[g]){gs[g]={vals:[]};go.push(g)}gs[g].vals=gs[g].vals.concat(nm(s,j))});
+M.asp=go.map(function(g){var a=gs[g].vals,z=stat(a),d=[1,2,3,4,5].map(function(k){return a.filter(function(x){return x==k}).length/a.length*100});return{g:g,m:z.m,csi:z.m/5*100,d:d,neg:d[0]+d[1],pos:d[3]+d[4]}});
+M.asp.forEach(function(a){a.rank=1+M.asp.filter(function(b){return +b.csi.toFixed(1)>+a.csi.toFixed(1)}).length});
+var all=[];M.js.forEach(function(j){all=all.concat(nm(s,j))});M.cnt=[1,2,3,4,5].map(function(k){return all.filter(function(x){return x==k}).length});M.tot=all.length;M.mean=stat(all).m;M.csi=M.mean/5*100;
+M.it=M.js.map(function(j,i){var a=nm(s,j),z=stat(a);return{c:'X'+(i+1),j:j,t:s.qs[j].t,g:s.qs[j].g,m:z.m,sd:z.sd,top:a.filter(function(x){return x>=4}).length/a.length*100}});
+M.v=vr(s);var full=rows.filter(function(r){return M.js.every(function(j){return +r[j]>0})}).map(function(r){return M.js.map(function(j){return +r[j]})});
+M.uni=full.filter(function(r){return r.every(function(x){return x==r[0]})}).length;
+if(M.uni>0&&full.length-M.uni>=3&&M.k>1){var f2=full.filter(function(r){return !r.every(function(x){return x==r[0]})});M.alp2=alphaM(f2);M.csi2=f2.reduce(function(a,r){return a+r.reduce(function(x,y){return x+y},0)},0)/(f2.length*M.k)/5*100;M.n2=f2.length}
+return M}
+function cvs(w,h){var c=document.createElement('canvas');c.width=w;c.height=h;var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.fillStyle='#000';x.strokeStyle='#000';return[c,x]}
+function lbl(g){return g.length>30?g.slice(0,29)+'.':g}
+function chartCSI(asp){var a=asp.slice().sort(function(p,q){return q.csi-p.csi}),H=70+a.length*46+70,cx=cvs(1300,H),c=cx[0],x=cx[1],L=380,R=1240,y0=40;x.font='22px "Times New Roman",serif';
+for(var t=0;t<=100;t+=20){var px=L+(R-L)*t/100;x.strokeStyle='#bbb';x.lineWidth=1;x.beginPath();x.moveTo(px,y0);x.lineTo(px,H-70);x.stroke();x.fillStyle='#000';x.textAlign='center';x.fillText(String(t),px,H-40)}
+x.textAlign='center';x.fillText('CSI (%)',(L+R)/2,H-10);
+a.forEach(function(r,i){var y=y0+8+i*46;x.fillStyle='#000';x.textAlign='right';x.fillText(lbl(r.g),L-12,y+24);x.fillStyle='#5a5a5a';x.fillRect(L,y,(R-L)*r.csi/100,32);x.fillStyle='#000';x.textAlign='left';x.fillText(fc(r.csi,1)+'%',L+(R-L)*r.csi/100+8,y+24)});
+x.strokeStyle='#000';x.lineWidth=2;x.strokeRect(L,y0,R-L,H-70-y0);return{img:c.toDataURL('image/png'),r:c.height/c.width}}
+function chartDist(asp){var H=70+asp.length*46+110,cx=cvs(1300,H),c=cx[0],x=cx[1],L=380,R=1240,y0=40,sh=['#262626','#6b6b6b','#a6a6a6','#d4d4d4','#f4f4f4'];x.font='22px "Times New Roman",serif';
+for(var t=0;t<=100;t+=20){var px=L+(R-L)*t/100;x.fillStyle='#000';x.textAlign='center';x.fillText(String(t),px,y0+asp.length*46+30)}
+x.fillText('Persentase jawaban (%)',(L+R)/2,y0+asp.length*46+60);
+asp.forEach(function(r,i){var y=y0+4+i*46,px=L;x.fillStyle='#000';x.textAlign='right';x.fillText(lbl(r.g),L-12,y+24);r.d.forEach(function(v,k){var w=(R-L)*v/100;x.fillStyle=sh[k];x.fillRect(px,y,w,34);x.strokeStyle='#000';x.lineWidth=1;x.strokeRect(px,y,w,34);px+=w})});
+var lx=L;['1 (STS)','2 (TS)','3 (N)','4 (S)','5 (SS)'].forEach(function(l,k){var yy=H-20;x.fillStyle=sh[k];x.fillRect(lx,yy-16,22,22);x.strokeRect(lx,yy-16,22,22);x.fillStyle='#000';x.textAlign='left';x.fillText(l,lx+30,yy+2);lx+=170});return{img:c.toDataURL('image/png'),r:c.height/c.width}}
+var REFS_ALL={
+app:[['Appliansyach, M. F., Sugiyo, Q. N., Maulana, D. B., & Sahara, S. (2023). Analisis kepuasan pengguna transportasi umum ojek online (Gojek) melalui instrumen layanan. ','r'],['Jurnal Ekonomi, Bisnis dan Manajemen (EBISMEN)','i'],[', 2(2), 140-147. https://doi.org/10.58192/ebismen.v2i2.817','r']],
+fie:[['Field, A. (2018). ','r'],['Discovering statistics using IBM SPSS Statistics','i'],[' (5th ed.). SAGE Publications.','r']],
+gho:[['Ghozali, I. (2018). ','r'],['Aplikasi analisis multivariate dengan program IBM SPSS 25','i'],['. Badan Penerbit Universitas Diponegoro.','r']],
+hai:[['Hair, J. F., Black, W. C., Babin, B. J., & Anderson, R. E. (2019). ','r'],['Multivariate data analysis','i'],[' (8th ed.). Cengage Learning.','r']],
+kp1:[['Kementerian Perhubungan Republik Indonesia. (2019a). ','r'],['Keputusan Menteri Perhubungan Nomor KP 348 Tahun 2019 tentang pedoman perhitungan biaya jasa penggunaan sepeda motor yang digunakan untuk kepentingan masyarakat yang dilakukan dengan aplikasi','i'],['. Jakarta: Kementerian Perhubungan.','r']],
+kp2:[['Kementerian Perhubungan Republik Indonesia. (2019b). ','r'],['Peraturan Menteri Perhubungan Nomor PM 12 Tahun 2019 tentang pelindungan keselamatan pengguna sepeda motor yang digunakan untuk kepentingan masyarakat','i'],['. Jakarta: Kementerian Perhubungan.','r']],
+kot:[['Kotler, P., & Keller, K. L. (2016). ','r'],['Marketing management','i'],[' (15th ed.). Pearson Education.','r']],
+sek:[['Sekaran, U., & Bougie, R. (2016). ','r'],['Research methods for business: A skill-building approach','i'],[' (7th ed.). John Wiley & Sons.','r']],
+sug:[['Sugiyono. (2019). ','r'],['Metode penelitian kuantitatif, kualitatif, dan R&D','i'],['. Bandung: Alfabeta.','r']],
+tab:[['Taber, K. S. (2018). The use of Cronbach\'s alpha when developing and reporting research instruments in science education. ','r'],['Research in Science Education','i'],[', 48(6), 1273-1296. https://doi.org/10.1007/s11165-016-9602-2','r']],
+zei:[['Zeithaml, V. A., Bitner, M. J., & Gremler, D. D. (2018). ','r'],['Services marketing: Integrating customer focus across the firm','i'],[' (7th ed.). McGraw-Hill Education.','r']]};
+function reportBlocks(s){var M=rmetrics(s),isM=s.id=='s1',B=[],tn=0,fn=0,dt=new Date(),yr=dt.getFullYear(),bln=MON[dt.getMonth()]+' '+yr,n=M.n,hasL=M.k>0,SRC='Sumber: Hasil olah data respons survei '+(isM?'(Google Form dan SurveiKu)':'pada SurveiKu')+'.';
+function P(x){B.push({t:'p',x:x})}function H1(x,body,cont){B.push({t:'h1',x:x,body:!!body,cont:!!cont})}function H2(x){B.push({t:'h2',x:x})}
+function TB(cap,head,rows,w,o){tn++;var b={t:'tbl',cap:'Tabel '+tn+'. '+cap,head:head,rows:rows,w:w};if(o)for(var k in o)b[k]=o[k];B.push(b)}
+var cv=isM?{l1:'LAPORAN TUGAS KELOMPOK',l2:'MATA KULIAH STATISTIKA',title:'ANALISIS KEPUASAN PENGGUNA TRANSPORTASI ONLINE MELALUI ASPEK TARIF, KEAMANAN, DAN KECEPATAN',dosen:'Deasy Wahyuni, M.Si.',logo:LOGO,by:'Kelompok 6',members:[['Laila Azahra','240103056'],['Melani Wahyuni','240103027'],['Rindi Safitri','240103008'],['Mutiara Sabila','240103064'],['M. Hanafi','240103024'],['Fajril Huda Damanik','240103012']],bot:['PROGRAM STUDI TEKNIK INFORMATIKA','FAKULTAS ILMU KOMPUTER','UNIVERSITAS DUMAI',String(yr)]}:{l1:'LAPORAN HASIL SURVEI',l2:'',title:String(s.title).toUpperCase(),dosen:'',logo:'',by:s.ownerName||'',members:[],bot:['SurveiKu',String(yr)]};
+B.push({t:'cover',c:cv});
+H1('KATA PENGANTAR');
+if(isM){P('Puji syukur penulis panjatkan ke hadirat Tuhan Yang Maha Esa atas rahmat dan karunia-Nya sehingga laporan tugas mata kuliah Statistika yang berjudul "Analisis Kepuasan Pengguna Transportasi Online Melalui Aspek Tarif, Keamanan, dan Kecepatan" ini dapat diselesaikan dengan baik.');P('Laporan ini disusun untuk memenuhi tugas kelompok pada mata kuliah Statistika di Program Studi Teknik Informatika, Fakultas Ilmu Komputer, Universitas Dumai. Penulis mengucapkan terima kasih kepada Ibu Deasy Wahyuni, M.Si. selaku dosen pengampu atas bimbingan yang diberikan, serta kepada seluruh responden yang telah bersedia mengisi kuesioner.');P('Penulis menyadari bahwa laporan ini masih memiliki keterbatasan. Oleh karena itu, kritik dan saran yang membangun sangat penulis harapkan demi perbaikan di masa mendatang.');B.push({t:'sign',a:'Dumai, '+bln,b:'Penulis'})}
+else{P('Puji syukur penulis panjatkan ke hadirat Tuhan Yang Maha Esa. Laporan ini memuat hasil survei "'+s.title+'" yang dikumpulkan melalui platform SurveiKu.');P('Laporan disusun berdasarkan data respons yang tercatat pada saat laporan diunduh. Kritik dan saran yang membangun sangat penulis harapkan demi perbaikan di masa mendatang.');B.push({t:'sign',a:bln,b:'Penulis'})}
+B.push({t:'h1',x:'DAFTAR ISI',notoc:true});B.push({t:'toc'});H1('DAFTAR TABEL');B.push({t:'lot'});H1('DAFTAR GAMBAR',false,true);B.push({t:'lof'});
+H1('BAB I PENDAHULUAN',true);H2('1.1 Latar Belakang');
+if(isM){P('Penggunaan sepeda motor untuk kepentingan masyarakat melalui aplikasi telah diatur pemerintah dalam Peraturan Menteri Perhubungan Nomor PM 12 Tahun 2019 agar memenuhi aspek keselamatan, keamanan, kenyamanan, keterjangkauan, dan keteraturan (Kementerian Perhubungan, 2019b). Aspek-aspek tersebut berkaitan dengan tarif, keselamatan, dan kecepatan layanan yang menjadi fokus kuesioner ini.');P('Kepuasan pelanggan merupakan perasaan senang atau kecewa yang muncul setelah membandingkan kinerja suatu produk atau jasa dengan harapan (Kotler & Keller, 2016). Oleh karena itu, kepuasan pengguna diukur untuk mengetahui aspek yang memperoleh penilaian tinggi dan rendah.')}
+else{P('Survei "'+s.title+'" dilaksanakan untuk mengumpulkan penilaian responden.'+(s.desc?' '+s.desc:'')+' Data hasil survei diolah untuk mengetahui penilaian responden pada setiap pertanyaan dan aspek.')}
+H2('1.2 Rumusan Masalah');
+P(hasL?(isM?'Rumusan masalah penelitian ini adalah: (1) bagaimana tingkat kepuasan pengguna terhadap layanan transportasi online secara keseluruhan; (2) aspek mana yang memperoleh penilaian tertinggi dan terendah; dan (3) apakah instrumen survei valid dan reliabel.':'Rumusan masalah laporan ini adalah: (1) bagaimana penilaian responden secara keseluruhan; (2) aspek mana yang memperoleh penilaian tertinggi dan terendah; dan (3) apakah instrumen survei valid dan reliabel.'):'Rumusan masalah laporan ini adalah bagaimana distribusi jawaban responden pada setiap pertanyaan survei.');
+H2('1.3 Tujuan');P(hasL?'Penelitian ini bertujuan mengukur tingkat kepuasan menggunakan Customer Satisfaction Index (CSI), memetakan distribusi jawaban pada setiap aspek, menguji validitas dan reliabilitas instrumen, serta merumuskan saran berdasarkan data.':'Laporan ini bertujuan memaparkan distribusi jawaban responden pada setiap pertanyaan survei.');
+H2('1.4 Manfaat');P('Hasil laporan diharapkan menjadi bahan masukan bagi pihak yang berkepentingan dalam menilai dan meningkatkan layanan, serta menjadi latihan penerapan statistika deskriptif, uji validitas, dan uji reliabilitas.');
+H1('BAB II TINJAUAN PUSTAKA');var s2=1;
+if(isM){H2('2.'+s2+++' Kepuasan Pelanggan dan Kualitas Layanan');P('Kepuasan pelanggan merupakan perasaan senang atau kecewa yang muncul setelah membandingkan kinerja suatu produk atau jasa dengan harapan (Kotler & Keller, 2016). Kualitas jasa umumnya dijelaskan melalui dimensi bukti fisik, keandalan, daya tanggap, jaminan, dan empati (Zeithaml et al., 2018).');
+H2('2.'+s2+++' Penelitian Terdahulu');P('Appliansyach et al. (2023) meneliti kepuasan pengguna ojek online pada mahasiswa di Jakarta dan menyimpulkan bahwa secara umum responden puas serta pelayanan berpengaruh signifikan terhadap kepuasan. Dari sisi regulasi, keselamatan pengguna diatur dalam Peraturan Menteri Perhubungan Nomor PM 12 Tahun 2019, sedangkan pedoman perhitungan biaya jasa diatur dalam Keputusan Menteri Perhubungan Nomor KP 348 Tahun 2019 (Kementerian Perhubungan, 2019a, 2019b).')}
+H2('2.'+s2+++' Skala Likert dan Customer Satisfaction Index');P('Skala Likert digunakan untuk mengukur sikap, pendapat, dan persepsi seseorang terhadap suatu fenomena (Sugiyono, 2019). Customer Satisfaction Index (CSI) pada laporan ini dihitung dari rata-rata skor terhadap skor maksimum 5; bila tidak tersedia skor kepentingan, setiap aspek diberi bobot setara.');
+H2('2.'+s2+++' Statistika Deskriptif, Validitas, dan Reliabilitas');P('Statistika deskriptif meringkas data melalui frekuensi, persentase, rata-rata, median, dan simpangan baku (Field, 2018; Hair et al., 2019). Validitas butir diuji dengan korelasi Pearson antara skor butir dan skor total, sedangkan reliabilitas diuji dengan Cronbach\'s Alpha; nilai di atas 0,70 umumnya dianggap dapat diterima (Ghozali, 2018). Nilai alpha yang sangat tinggi hanya menjadi bukti terbatas bagi reliabilitas dan dapat mengindikasikan butir yang berulang (Taber, 2018).');
+H1('BAB III METODE PENELITIAN');H2('3.1 Jenis dan Desain Penelitian');P('Penelitian ini bersifat deskriptif kuantitatif dengan pendekatan survei (Sekaran & Bougie, 2016). Data dikumpulkan dari '+n+' responden.');
+H2('3.2 Instrumen');var asn=hasL?M.asp.map(function(a){return a.g}).join(', '):'';
+P('Instrumen terdiri atas '+s.qs.length+' pertanyaan'+(hasL?', yaitu '+M.k+' pernyataan skala Likert yang dikelompokkan ke dalam '+M.asp.length+' aspek ('+asn+')':'')+(M.tx.length?' dan '+M.tx.length+' pertanyaan terbuka':'')+'.'+(hasL?' Skala yang digunakan adalah 1 = Sangat Tidak Setuju, 2 = Tidak Setuju, 3 = Cukup Netral, 4 = Setuju, dan 5 = Sangat Setuju.':''));
+H2('3.3 Pengumpulan Data');
+if(isM){var extra=n-RAW.length;P('Kuesioner disusun menggunakan Google Form dan disebarkan secara daring. Tautan kuesioner disebarkan kepada kenalan, teman, dan grup keluarga peneliti, sehingga pengambilan sampel bersifat non-acak (convenience sampling) (Sekaran & Bougie, 2016). Respons direkap otomatis pada Google Sheets.'+(extra>0?' Sebanyak '+RAW.length+' responden mengisi melalui Google Form dan '+extra+' responden mengisi melalui web SurveiKu.':''))}
+else P('Survei disusun dan disebarkan melalui platform SurveiKu. Setiap akun hanya dapat mengisi satu kali. Respons direkap otomatis oleh platform.');
+if(hasL){H2('3.4 Teknik Analisis Data');P('Analisis dilakukan dengan statistika deskriptif dan CSI = (rata-rata skor / 5) x 100%. Kriteria CSI yang digunakan disajikan pada Tabel 1. Validitas butir diuji dengan korelasi Pearson antara skor butir dan skor total, dengan butir dinyatakan valid bila r hitung lebih besar dari r tabel pada taraf signifikansi 5% (dua arah). Instrumen dinyatakan reliabel bila Cronbach\'s Alpha bernilai 0,60 atau lebih; kategori tinggi bila 0,80 atau lebih.');
+TB('Kriteria Customer Satisfaction Index',['Rentang CSI (%)','Kriteria'],[['81 - 100','Sangat Puas'],['66 - 80','Puas'],['51 - 65','Cukup Puas'],['35 - 50','Kurang Puas'],['0 - 34','Tidak Puas']],[1,1],{left:[1]})}
+H1('BAB IV HASIL DAN PEMBAHASAN');
+if(!hasL){H2('4.1 Jumlah Responden');P('Survei ini diisi oleh '+n+' responden.');
+M.ch.forEach(function(j){var q=s.qs[j],cc=col(s,j);TB('Frekuensi Jawaban: '+q.t,['Pilihan','Frekuensi','Persentase (%)'],(q.o||[]).map(function(o){var f=cc.filter(function(x){return x==o}).length;return[o,f,n?fc(f/n*100,1):'-']}),[3,1,1],{left:[0]})});
+if(M.texts.length){H2('4.2 Jawaban Terbuka');M.texts.forEach(function(t,i){P((i+1)+'. '+t)})}}
+else{var v=M.v;
+H2('4.1 Karakteristik Data');P('Data terdiri atas '+n+' responden dengan '+M.k+' pernyataan skala Likert, sehingga diperoleh '+M.tot+' jawaban. Rata-rata keseluruhan adalah '+fc(M.mean)+' dari 5.');
+H2('4.2 Uji Validitas');
+if(v){P('Dengan jumlah responden '+v.n+', nilai r tabel pada taraf signifikansi 5% adalah '+fc(v.rc,3)+'. Sebanyak '+v.vo+' dari '+v.k+' butir dinyatakan valid.');
+TB('Hasil Uji Validitas Butir Pernyataan',['Butir','Pernyataan','r hitung','r tabel','Keputusan'],M.it.map(function(x,ii){var y=v.it[ii];return[x.c,x.t,isNaN(y.r)?'-':fc(y.r,3),fc(v.rc,3),y.ok?'Valid':'Tidak valid']}),[0.7,4.6,1,1,1.3],{left:[1]});
+H2('4.3 Uji Reliabilitas');P('Cronbach\'s Alpha untuk '+v.k+' butir sebesar '+(isNaN(v.al)?'-':fc(v.al,3))+' sehingga instrumen dinyatakan '+(v.rel?'reliabel':'tidak reliabel')+' (kategori '+v.lv.toLowerCase()+').'+(M.uni>0&&M.alp2!=null?' Sebanyak '+M.uni+' dari '+n+' responden menjawab dengan nilai yang sama pada seluruh butir. Setelah dikeluarkan (n = '+M.n2+'), Cronbach\'s Alpha menjadi '+fc(M.alp2,3)+' dan CSI '+fc(M.csi2,1)+'%.':''));
+TB('Hasil Uji Reliabilitas',['Cronbach\'s Alpha','Jumlah butir','Jumlah responden','Kategori','Keputusan'],[[isNaN(v.al)?'-':fc(v.al,3),v.k,v.n,v.lv,v.rel?'Reliabel':'Tidak reliabel']],[1.3,1,1.3,1,1.2])}
+else P('Jumlah responden yang menjawab seluruh butir belum cukup untuk uji validitas dan reliabilitas.');
+H2('4.4 Distribusi Jawaban Keseluruhan');var CL5=['Sangat Tidak Setuju','Tidak Setuju','Cukup Netral','Setuju','Sangat Setuju'];
+TB('Distribusi Jawaban Keseluruhan',['Skor','Kategori','Frekuensi','Persentase (%)'],CL5.map(function(l,k){return[k+1,l,M.cnt[k],fc(M.cnt[k]/M.tot*100,1)]}),[0.7,2.6,1.2,1.4],{left:[1]});
+var pos=(M.cnt[3]+M.cnt[4])/M.tot*100,neg=(M.cnt[0]+M.cnt[1])/M.tot*100;
+P('Dari '+M.tot+' jawaban, '+fc(pos,1)+'% berada pada kategori Setuju dan Sangat Setuju, '+fc(M.cnt[2]/M.tot*100,1)+'% netral, dan '+fc(neg,1)+'% bernilai negatif. CSI keseluruhan sebesar '+fc(M.csi,1)+'% termasuk kategori '+crit(M.csi)+'.');
+H2('4.5 Indeks Kepuasan per Aspek');var srt=M.asp.slice().sort(function(a,b){return b.csi-a.csi}),hi=srt[0],lo=srt[srt.length-1];
+TB('Rata-rata dan CSI per Aspek',['Aspek','Rata-rata','CSI (%)','Kriteria'],srt.map(function(a){return[a.g,fc(a.m),fc(a.csi,1),crit(a.csi)]}),[3,1.1,1.1,1.5],{left:[0]});
+var c1=chartCSI(M.asp),c2=chartDist(M.asp);fn++;B.push({t:'fig',cap:'Gambar '+fn+'. Indeks Kepuasan (CSI) per Aspek',src:SRC,img:c1.img,r:c1.r});
+TB('Distribusi Persentase Jawaban per Aspek',['Aspek','1 (%)','2 (%)','3 (%)','4 (%)','5 (%)'],M.asp.map(function(a){return[a.g].concat(a.d.map(function(x){return fc(x,1)}))}),[3,1,1,1,1,1],{left:[0]});
+fn++;B.push({t:'fig',cap:'Gambar '+fn+'. Distribusi Jawaban per Aspek',src:SRC,img:c2.img,r:c2.r});
+H2('4.6 Pembahasan per Aspek');P('Pembahasan berikut menggambarkan data hasil survei dan tidak menguji penyebab perbedaan skor antaraspek. Selisih CSI antaraspek berkisar dari '+fc(lo.csi,1)+'% sampai '+fc(hi.csi,1)+'%.');
+var mxN=Math.max.apply(null,M.asp.map(function(a){return a.neg})),mx5=Math.max.apply(null,M.asp.map(function(a){return a.d[4]}));
+M.asp.forEach(function(a,i){var t=(i+1)+') '+a.g+'. Aspek ini memiliki rata-rata '+fc(a.m)+' dan CSI '+fc(a.csi,1)+'%, berada pada urutan '+a.rank+' dari '+M.asp.length+' aspek. Sebanyak '+fc(a.pos,1)+'% jawaban bernilai 4 dan 5, '+fc(a.d[2],1)+'% bernilai 3, dan '+fc(a.neg,1)+'% bernilai 1 atau 2.';
+if(a.csi===hi.csi&&hi.csi!==lo.csi)t+=' Aspek ini memiliki CSI tertinggi.';if(a.csi===lo.csi&&hi.csi!==lo.csi)t+=' Aspek ini memiliki CSI terendah.';
+if(a.neg===mxN&&mxN>0&&M.asp.filter(function(b){return b.neg===mxN}).length==1)t+=' Proporsi jawaban 1 dan 2 pada aspek ini adalah yang tertinggi di antara seluruh aspek.';
+if(a.d[4]===mx5&&M.asp.filter(function(b){return b.d[4]===mx5}).length==1)t+=' Proporsi jawaban 5 pada aspek ini adalah yang tertinggi di antara seluruh aspek.';
+if(isM&&a.g=='Tarif dan biaya')t+=' Pedoman perhitungan biaya jasa diatur dalam Keputusan Menteri Perhubungan Nomor KP 348 Tahun 2019 (Kementerian Perhubungan, 2019a).';
+if(isM&&a.g=='Keselamatan berkendara')t+=' Ketentuan keselamatan diatur dalam Peraturan Menteri Perhubungan Nomor PM 12 Tahun 2019 (Kementerian Perhubungan, 2019b).';
+if(isM&&a.g=='Pelayanan pengemudi')t+=' Appliansyach et al. (2023) melaporkan bahwa pelayanan berpengaruh signifikan terhadap kepuasan pengguna ojek online.';P(t)});
+H2('4.7 Statistik per Butir');TB('Statistik Deskriptif per Butir Pernyataan',['Butir','Aspek','Mean','SD','% Nilai 4-5'],M.it.map(function(x){return[x.c,x.g,fc(x.m),fc(x.sd),fc(x.top,1)]}),[0.8,3,1,1,1.3],{left:[1]});
+if(M.texts.length){H2('4.8 Kritik dan Saran Responden');M.texts.forEach(function(t,i){P((i+1)+'. '+t)})}}
+H1('BAB V PENUTUP');H2('5.1 Kesimpulan');
+if(hasL){var cats={};M.asp.forEach(function(a){cats[crit(a.csi)]=1});var ck=Object.keys(cats);
+var ks='Secara keseluruhan CSI sebesar '+fc(M.csi,1)+'% termasuk kategori '+crit(M.csi)+' (rata-rata '+fc(M.mean)+' dari 5; '+n+' responden). Aspek dengan CSI tertinggi adalah '+hi.g+' ('+fc(hi.csi,1)+'%) dan terendah adalah '+lo.g+' ('+fc(lo.csi,1)+'%).'+(ck.length==1?' Seluruh aspek berada pada kategori '+ck[0]+'.':'')+(M.asp.every(function(a){return a.csi<81})?' Belum ada aspek yang mencapai kategori Sangat Puas.':'');
+if(M.v)ks+=' Berdasarkan uji validitas, '+M.v.vo+' dari '+M.v.k+' butir valid, dan Cronbach\'s Alpha sebesar '+(isNaN(M.v.al)?'-':fc(M.v.al,3))+' menunjukkan instrumen '+(M.v.rel?'reliabel':'tidak reliabel')+'.';P(ks);
+H2('5.2 Saran');var low=M.it.slice().sort(function(a,b){return a.m-b.m})[0];P('Berdasarkan hasil, disarankan: (1) memprioritaskan peningkatan pada aspek dengan CSI terendah, yaitu '+lo.g+(srt.length>2?' dan '+srt[srt.length-2].g:'')+'; (2) menindaklanjuti butir dengan rata-rata terendah, yaitu butir '+low.c+' ('+low.t+') dengan rata-rata '+fc(low.m)+'; (3) mempertahankan aspek dengan CSI tertinggi, yaitu '+hi.g+'; dan (4) pada penelitian lanjutan, menambah jumlah responden dan menanyakan profil responden.')}
+else{P('Survei ini diisi oleh '+n+' responden. Distribusi jawaban pada setiap pertanyaan disajikan pada Bab IV.');H2('5.2 Saran');P('Pada penelitian lanjutan disarankan menambah jumlah responden dan menanyakan profil responden.')}
+H2('5.3 Keterbatasan');P(isM?'Jumlah responden terbatas ('+n+' responden). Responden diperoleh dari penyebaran tautan kepada kenalan, teman, dan grup keluarga (non-probability sampling) serta kuesioner tidak memuat profil responden (misalnya usia, jenis kelamin, atau frekuensi penggunaan), sehingga hasil tidak dapat digeneralisasi ke seluruh populasi pengguna.':'Hasil laporan ini hanya menggambarkan '+n+' responden yang mengisi survei dan tidak dapat digeneralisasi ke seluruh populasi.');
+H1('DAFTAR PUSTAKA');(isM?['app','fie','gho','hai','kp1','kp2','kot','sek','sug','tab','zei']:['fie','gho','hai','sek','sug','tab']).forEach(function(k){B.push({t:'ref',runs:REFS_ALL[k]})});
+H1('LAMPIRAN');B.push({t:'appfig'});H2('Lampiran 1. Data Mentah Respons');
+if(hasL){var half=Math.ceil(M.k/2),nr=st.r[s.id].length;[[0,half],[half,M.k]].forEach(function(rg){if(rg[0]>=rg[1])return;var hd=['No'];for(var i=rg[0];i<rg[1];i++)hd.push('X'+(i+1));var rw=st.r[s.id].map(function(r,k){var o=[k+1];for(var i=rg[0];i<rg[1];i++)o.push(r[M.js[i]]);return o});TB('Data Mentah Respons, Butir X'+(rg[0]+1)+' sampai X'+rg[1]+' (n = '+nr+')',hd,rw,[1.4].concat(Array(hd.length-1).fill(1)),{fs:7,lh:9.6,pd:1.6})});P('Keterangan: X1 sampai X'+M.k+' adalah butir pernyataan sesuai urutan pada Tabel statistik per butir; nilai 1 sampai 5 adalah skor skala Likert.')}
+else P('Data mentah tidak ditampilkan karena survei ini tidak memuat pernyataan skala Likert.');
+return B}
+
+/* ===== Renderer PDF (pdf-lib): satu ukuran halaman dan margin ===== */
+function roman(n){var r=[[10,'x'],[9,'ix'],[5,'v'],[4,'iv'],[1,'i']],s='';r.forEach(function(p){while(n>=p[0]){s+=p[1];n-=p[0]}});return s}
+async function renderPDF(blocks,nums,cfg){cfg=cfg||{};var LH=cfg.lh||18;
+var PL=window.PDFLib,doc=await PL.PDFDocument.create(),F={r:await doc.embedFont(PL.StandardFonts.TimesRoman),b:await doc.embedFont(PL.StandardFonts.TimesRomanBold),i:await doc.embedFont(PL.StandardFonts.TimesRomanItalic)};
+var MAP={'\u2019':"'",'\u2018':"'",'\u201c':'"','\u201d':'"','\u2013':'-','\u2014':'-','\u2265':'>=','\u03b1':'alfa','\u00b7':'-','\u00d7':'x','\u2264':'<='};
+function sx(t){return String(t==null?'':t).replace(/[^\x20-\x7E\xA0-\xFF]/g,function(c){return MAP[c]!==undefined?MAP[c]:'?'})}
+var PW=595.28,PH=841.89,BLK=PL.rgb(0,0,0),L=113.4,R=PW-85.04,W=R-L,TOP=PH-85.04,BOT=85.04+6,pg,y,sec='cover',fcnt=0,bcnt=0,newNums={},lab='',ends=[],cur1=null;
+function lw(f,t,s){return F[f].widthOfTextAtSize(t,s)}
+function NP(s2){sec=s2;pg=doc.addPage([PW,PH]);y=TOP;if(s2=='front'){fcnt++;lab=roman(fcnt)}else if(s2=='body'){bcnt++;lab=String(bcnt)}else lab='';if(lab)pg.drawText(lab,{x:R-lw('r',lab,11),y:48,size:11,font:F.r,color:BLK})}
+function ensure(h){if(y-h<BOT)NP(sec)}
+function wr(runs,size,width,indent){var ws=[];runs.forEach(function(r){sx(r.x).split(/\s+/).filter(Boolean).forEach(function(t){ws.push({t:t,f:r.f||'r'})})});
+var lines=[],cur=[],cw=0,sp=lw('r',' ',size),first=true;ws.forEach(function(w){var wd=lw(w.f,w.t,size),av=width-(first?indent:0);if(cur.length&&cw+sp+wd>av){lines.push({w:cur,av:av,first:first});cur=[];cw=0;first=false}cur.push({t:w.t,f:w.f,w:wd});cw+=(cur.length>1?sp:0)+wd});if(cur.length)lines.push({w:cur,av:width-(first?indent:0),first:first});if(lines.length)lines[lines.length-1].last=true;return lines}
+function para(runs,o){o=o||{};var size=o.size||12,lh=o.lh||LH,ind=o.ind||0,hang=o.hang||0,left=o.left||0,lines=wr(runs,size,W-left-hang,ind),sp=lw('r',' ',size);
+if(lines.length>1&&o.keep)ensure(lh*2);
+lines.forEach(function(ln,li){if(lines.length>=4&&li==0)ensure(lh*2);ensure(lh);y-=lh*0.78;
+var x=L+left+(ln.first?ind:0)+((hang&&li>0)?hang:0),sum=ln.w.reduce(function(a,w){return a+w.w},0),n=ln.w.length,gap=sp;
+if(o.align=='center'){x=L+(W-(sum+sp*(n-1)))/2}else if(o.just!==false&&!ln.last&&n>1&&o.align!='left')gap=(ln.av-sum)/(n-1);
+ln.w.forEach(function(w){pg.drawText(w.t,{x:x,y:y,size:size,font:F[w.f],color:BLK});x+=w.w+gap});y-=lh*0.22});y-=(o.after||0)}
+function ptxt(t,o){var f=o.f||'r',size=o.size||12,w=lw(f,sx(t),size);pg.drawText(sx(t),{x:o.al=='c'?L+(W-w)/2:(o.al=='r'?R-w:(o.x==null?L:o.x)),y:o.y,size:size,font:F[f],color:BLK})}
+function lead(label,page,o){o=o||{};var size=11,lh=15,ind=(o.lv||0)*18,fnt=o.f||'r',lines=wr([{x:label,f:fnt}],size,W-ind-34,0);ensure(lh*lines.length);
+lines.forEach(function(ln,i){y-=lh*0.78;var x=L+ind,txt=ln.w.map(function(w){return w.t}).join(' ');pg.drawText(txt,{x:x,y:y,size:size,font:F[fnt],color:BLK});
+if(i==lines.length-1){var pw=lw('r',page,size),tw=lw(fnt,txt,size),dw=lw('r','.',size),cnt=Math.floor((R-pw-4-(x+tw+4))/dw);if(cnt>0)pg.drawText('.'.repeat(cnt),{x:R-pw-4-cnt*dw,y:y,size:size,font:F.r,color:BLK});pg.drawText(page,{x:R-pw,y:y,size:size,font:F.r,color:BLK})}y-=lh*0.22})}
+function cap(t){var lines=wr([{x:t,f:'b'}],11,W,0);ensure(15*lines.length+46);lines.forEach(function(ln){y-=15*0.78;var tw=ln.w.reduce(function(a,w){return a+w.w},0)+lw('r',' ',11)*(ln.w.length-1),x=L+(W-tw)/2;ln.w.forEach(function(w){pg.drawText(w.t,{x:x,y:y,size:11,font:F.b,color:BLK});x+=w.w+lw('r',' ',11)});y-=15*0.22})}
+function table(head,rows,wf,o){o=o||{};var size=o.fs||10,lh=o.lh||12.5,pd=o.pd||3,tot=wf.reduce(function(a,b){return a+b},0),cw=wf.map(function(v){return v/tot*W}),left=o.left||[];
+function rowH(cells,f){var m=1;cells.forEach(function(c,i){m=Math.max(m,wr([{x:String(c),f:f}],size,cw[i]-2*pd,0).length)});return m*lh+2*pd}
+function drawRow(cells,f,h){var xx=L;cells.forEach(function(c,i){pg.drawRectangle({x:xx,y:y-h,width:cw[i],height:h,borderColor:BLK,borderWidth:.5});wr([{x:String(c),f:f}],size,cw[i]-2*pd,0).forEach(function(ln,k){var tw=ln.w.reduce(function(a,w){return a+w.w},0)+lw('r',' ',size)*(ln.w.length-1),tx=left.indexOf(i)>=0?xx+pd:xx+(cw[i]-tw)/2,ty=y-pd-(k+1)*lh+lh*0.28;ln.w.forEach(function(w){pg.drawText(w.t,{x:tx,y:ty,size:size,font:F[w.f],color:BLK});tx+=w.w+lw('r',' ',size)})});xx+=cw[i]});y-=h}
+var hh=rowH(head,'b');ensure(hh+(rows.length?rowH(rows[0],'r'):0)+2);drawRow(head,'b',hh);
+rows.forEach(function(r){var h=rowH(r,'r');if(y-h<BOT){NP(sec);drawRow(head,'b',hh)}drawRow(r,'r',h)});y-=10}
+async function img(url,wpt,r){var b=Uint8Array.from(atob(url.split(',')[1]),function(c){return c.charCodeAt(0)}),im=url.indexOf('image/png')>0?await doc.embedPng(b):await doc.embedJpg(b);return{im:im,w:wpt,h:wpt*(r||im.height/im.width)}}
+var heads=[],tabs=[],figs=[];blocks.forEach(function(b){if(b.t=='h1'&&!b.notoc)heads.push({x:b.x,lv:0});if(b.t=='h2')heads.push({x:b.x,lv:1});if(b.t=='tbl')tabs.push(b.cap);if(b.t=='fig')figs.push(b.cap)});
+function endSec(){if(cur1&&sec=='body')ends.push({n:cur1,fill:(TOP-y)/(TOP-BOT)})}
+for(var bi=0;bi<blocks.length;bi++){var b=blocks[bi];
+if(b.t=='cover'){var c=b.c;NP('cover');var yy=PH-88;
+var cc=function(t,sz,f,gap){wr([{x:t,f:f}],sz,W-20,0).forEach(function(ln){var tw=ln.w.reduce(function(a,w){return a+w.w},0)+lw('r',' ',sz)*(ln.w.length-1),x=L+(W-tw)/2;ln.w.forEach(function(w){pg.drawText(w.t,{x:x,y:yy,size:sz,font:F[w.f],color:BLK});x+=w.w+lw('r',' ',sz)});yy-=sz*1.4});yy-=gap};
+if(c.l1)cc(c.l1,14,'b',0);if(c.l2)cc(c.l2,14,'b',28);cc(c.title,15,'b',22);
+if(c.dosen){cc('Dosen Pengampu:',12,'b',0);cc(c.dosen,12,'r',26)}
+if(c.logo){var lg=await img(c.logo,100,0);pg.drawImage(lg.im,{x:L+(W-lg.w)/2,y:yy-lg.h,width:lg.w,height:lg.h});yy-=lg.h+26}
+if(c.by){cc('Disusun oleh: '+c.by,12,'b',c.members.length?6:0);var bx=L+62;c.members.forEach(function(m,i){pg.drawText((i+1)+'.',{x:bx,y:yy,size:12,font:F.r,color:BLK});pg.drawText(sx(m[0]),{x:bx+24,y:yy,size:12,font:F.r,color:BLK});pg.drawText(m[1],{x:bx+190,y:yy,size:12,font:F.r,color:BLK});yy-=18})}
+var by=148;c.bot.forEach(function(t){var tw=lw('b',sx(t),12.5);pg.drawText(sx(t),{x:L+(W-tw)/2,y:by,size:12.5,font:F.b,color:BLK});by-=19});continue}
+if(b.t=='h1'){var cont=false;if(b.cont){cont=(y-(60+(figs.length+1)*17+20)>BOT)}
+if(cont){y-=22}else{endSec();NP(b.body?'body':(sec=='cover'||sec=='front'?'front':'body'))}
+if(b.body)cur1=b.x;else if(sec=='body')cur1=b.x;ptxt(b.x,{f:'b',size:12,al:'c',y:y-12});y-=34;if(!b.notoc)newNums[b.x]=lab;continue}
+if(b.t=='h2'){var nx=blocks[bi+1];ensure(nx&&nx.t=='tbl'?120:LH*3);y-=6;newNums[b.x]=lab;para([{x:b.x,f:'b'}],{align:'left',just:false,after:2,keep:true});continue}
+if(b.t=='p'){para([{x:b.x}],{ind:28,after:4});continue}
+if(b.t=='sign'){ensure(110);y-=24;var sx0=R-170;[b.a,'',b.b].forEach(function(t,i){if(i==1){y-=44;return}y-=LH*0.78;pg.drawText(sx(t),{x:sx0,y:y,size:12,font:F.r,color:BLK});y-=LH*0.22});continue}
+if(b.t=='toc'){heads.forEach(function(h){lead(h.x,nums[h.x]||'',{lv:h.lv,f:h.lv?'r':'b'})});continue}
+if(b.t=='lot'){tabs.forEach(function(t){lead(t,nums[t]||'')});continue}
+if(b.t=='lof'){figs.forEach(function(t){lead(t,nums[t]||'')});continue}
+if(b.t=='tbl'){cap(b.cap);newNums[b.cap]=lab;table(b.head,b.rows,b.w,b);continue}
+if(b.t=='fig'){var im=await img(b.img,W*0.92,b.r);ensure(im.h+52);pg.drawImage(im.im,{x:L+(W-im.w)/2,y:y-im.h,width:im.w,height:im.h});y-=im.h+14;newNums[b.cap]=lab;para([{x:b.cap,f:'b'}],{size:11,lh:15,align:'center'});para([{x:b.src,f:'i'}],{size:10,lh:14,align:'center',after:12});continue}
+if(b.t=='ref'){para(b.runs.map(function(r){return{x:r[0],f:r[1]}}),{hang:28,after:7,lh:LH-1,align:'left'});continue}}
+endSec();var bytes=await doc.save();
+var bad=ends.filter(function(e){return e.n.indexOf('LAMPIRAN')<0&&e.fill<0.2}).length;return{bytes:bytes,nums:newNums,bad:bad,ends:ends}}
+async function makeReport(sid){var s=sv_(sid),B=reportBlocks(s),best=null,opts=[18,17,16,19,15,20,17.5,16.5];
+for(var i=0;i<opts.length;i++){var r1=await renderPDF(B,{},{lh:opts[i]});if(!best||r1.bad<best.bad)best={bad:r1.bad,lh:opts[i],nums:r1.nums};if(best.bad==0)break}
+var r2=await renderPDF(B,best.nums,{lh:best.lh});r2.lh=best.lh;return r2}
+async function dlbytes(name,bytes){var blob=new Blob([bytes],{type:'application/pdf'}),du=null;try{if(window.claude&&claude.use)du=await claude.use('downloads')}catch(e){}
+if(du){try{await du.save({filename:name,data:bytes.buffer});return}catch(e){}}var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500)}
+async function laporan(){var s=sv_(arg),b=document.querySelector('[data-ex=laporan]');if(!window.PDFLib){alert('Library laporan belum termuat. Periksa koneksi internet lalu muat ulang halaman.');return}
+var t0=b&&b.textContent;if(b){b.disabled=true;b.textContent='Menyusun laporan...'}try{var r=await makeReport(s.id);await dlbytes('laporan-'+slug(s.title)+'.pdf',r.bytes)}catch(e){alert('Gagal menyusun laporan: '+e.message)}if(b){b.disabled=false;b.textContent=t0}}
+
 function qrow(){var d=document.createElement('div');d.className='qb';
 d.innerHTML='<input class="qt" placeholder="Tulis pertanyaan"><select class="qy"><option value="likert">Skala Likert 1-5</option><option value="choice">Pilihan ganda</option><option value="yesno">Ya / Tidak</option><option value="text">Jawaban teks</option></select><button class="x" type="button">&#10005;</button><input class="qo" placeholder="Opsi dipisah koma, misal: Gojek, Grab, Maxim" style="display:none">';
 d.querySelector('.qy').onchange=function(){d.querySelector('.qo').style.display=this.value=='choice'?'block':'none'};d.querySelector('.x').onclick=function(){d.remove()};$('#ql').appendChild(d);return d}
@@ -237,7 +411,7 @@ E0.title=ch.title;E0.desc=ch.desc;if(ch.qs)E0.qs=ch.qs;save();go('home');return}
 var id='s'+Date.now(),nv={id:id,title:t,desc:$('#nd').value,qs:q,login:true};
 if(C&&C.on){$('#ne').textContent='Menyimpan...';C.addSurvey(nv).then(function(){go('home')}).catch(function(e){$('#ne').textContent='Gagal menyimpan: '+e.message});return}
 st.s.push(nv);st.r[id]=[];save();go('home')}}
-function fill(){var s=sv_(arg),C0=window.CLOUD;if(C0&&C0.on&&C0.user&&C0.user.role=='pembuat'){M.innerHTML='<div class="hd"><div><h1>'+E(s.title)+'</h1></div></div><div class="card"><b>Anda masuk sebagai Pembuat survei</b><p class="note" style="margin:4px 0 8px">Untuk mengisi survei, keluar dulu (tombol Keluar di sidebar) lalu masuk sebagai Responden, supaya peran tidak tercampur.</p><button class="btn g" data-lo="1">Keluar</button></div>';return}var gt=gateFill(s);if(gt){M.innerHTML=gt;return}var h='<div class="hd"><div><h1>'+E(s.title)+'</h1><p class="sub">'+E(s.desc||'')+'</p></div></div><div class="card" id="fm">',g='';
+function fill(){var s=sv_(arg),C0=window.CLOUD;if(C0&&C0.on&&C0.user&&C0.user.role=='pembuat'){M.innerHTML='<div class="hd"><div><h1>'+E(s.title)+'</h1></div></div><div class="card"><b>Anda masuk sebagai Pembuat survei</b><p class="note" style="margin:4px 0 8px">Untuk mengisi survei, keluar dulu lalu masuk sebagai Responden, supaya peran tidak tercampur.</p><button class="btn g" data-lo="1">Keluar</button></div>';return}var gt=gateFill(s);if(gt){M.innerHTML=gt;return}var h='<div class="hd"><div><h1>'+E(s.title)+'</h1><p class="sub">'+E(s.desc||'')+'</p></div></div><div class="card" id="fm">',g='';
 s.qs.forEach(function(q,j){if(q.g!=g){g=q.g;h+='<div class="sec"><h3>'+E(g)+'</h3>'+(q.type=='likert'?'<div class="sc"><span></span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>':'')+'</div>'}
 if(q.type=='likert'){h+='<div class="it" data-j="'+j+'"><span>'+E(q.t)+'</span>';for(var v=1;v<=5;v++)h+='<label><input type="radio" name="q'+j+'" value="'+v+'" aria-label="'+v+'"></label>';h+='</div>'}
 else if(q.type=='text'){h+='<div class="it" style="display:block" data-j="'+j+'"><p style="margin:0 0 6px">'+E(q.t)+'</p><textarea name="q'+j+'" rows="3"></textarea></div>'}
@@ -249,7 +423,7 @@ if(q.type!='text'&&v===''){el.classList.add('miss');bad=bad||el}r.push(v)});
 if(bad){$('#er').textContent='Masih ada pertanyaan yang belum dijawab.';bad.scrollIntoView({block:'center'});return}
 var C=window.CLOUD;if(C&&C.on){$('#er').textContent='Mengirim jawaban...';C.addResp(s.id,r).then(function(){after(s)}).catch(function(e){$('#er').textContent=/permission|denied/i.test(e.code+' '+e.message)?(C.user?'Akun ini sudah pernah mengisi survei ini.':'Survei ini mewajibkan login. Silakan masuk dulu.'):'Gagal mengirim: '+e.message});return}
 st.r[s.id].push(r);save();after(s)}}
-function res(){var s=sv_(arg),n=st.r[s.id].length,c=csi(s),h='<div class="hd"><div><h1>Hasil dan Statistik</h1><p class="sub">'+E(s.title)+'</p></div><div><button class="btn" data-ex="lap">Unduh Laporan Lengkap</button> <button class="btn" data-ex="pdf">Unduh PDF</button> <button class="btn g" data-ex="csv">Ekspor CSV</button> <button class="btn g" data-ex="json">Ekspor JSON</button></div></div>';
+function res(){var s=sv_(arg),n=st.r[s.id].length,c=csi(s),h='<div class="hd"><div><h1>Hasil dan Statistik</h1><p class="sub">'+E(s.title)+'</p></div><div><button class="btn" data-ex="laporan">Unduh Laporan Lengkap</button> <button class="btn g" data-ex="pdf">Unduh Ringkasan PDF</button> <button class="btn g" data-ex="csv">Ekspor CSV</button> <button class="btn g" data-ex="json">Ekspor JSON</button></div></div>';
 var all=[];s.qs.forEach(function(q,j){if(q.type=='likert')all=all.concat(nm(s,j))});var S=stat(all);
 h+='<div class="st"><div class="card"><b>'+n+'</b><span>Responden</span></div><div class="card"><b>'+(S?S.m.toFixed(2):'-')+'</b><span>Rata-rata skor (1-5)</span></div><div class="card"><b>'+(S?S.md:'-')+'</b><span>Median</span></div><div class="card"><b>'+(c==null?'-':c.toFixed(1)+'%')+'</b><span>Indeks kepuasan (CSI)</span></div></div>';
 var gs={},go_=[];s.qs.forEach(function(q,j){if(q.type=='likert'){if(!gs[q.g]){gs[q.g]=[];go_.push(q.g)}gs[q.g]=gs[q.g].concat(nm(s,j))}});
@@ -269,9 +443,9 @@ pertanyaan:s.qs.map(function(q,j){var o={kode:'Q'+(j+1),teks:q.t,tipe:q.type,kel
 jawaban:st.r[s.id].map(function(r,i){var o={no:i+1};s.qs.forEach(function(q,j){var v=r[j];o['Q'+(j+1)]=(q.type=='likert'&&v!==''&&v!=null)?+v:(v==null?'':v)});return o})},null,2)}
 async function dl(name,mime,text){var blob=new Blob([text],{type:mime+';charset=utf-8'}),du=null;
 try{if(window.claude&&claude.use)du=await claude.use('downloads')}catch(e){}
-if(du){try{await dl.save({filename:name,data:await blob.arrayBuffer()});return}catch(e){}}
+if(du){try{await du.save({filename:name,data:await blob.arrayBuffer()});return}catch(e){}}
 var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},800)}
-function exp(k){if(k=='lap')return lapPDF();if(k=='pdf')return pdf();var s=sv_(arg),b=slug(s.title)+'-'+new Date().toISOString().slice(0,10);
+function exp(k){if(k=='laporan')return laporan();if(k=='pdf')return pdf();var s=sv_(arg),b=slug(s.title)+'-'+new Date().toISOString().slice(0,10);
 if(k=='json')return dl(b+'.json','application/json',toJSON(s));return dl(b+'.csv','text/csv',toCSV(s))}
 document.addEventListener('click',function(e){var t=e.target.closest('[data-go]');if(t)return go(t.dataset.go,t.dataset.id);
 t=e.target.closest('[data-del]');if(t){var i=t.dataset.del;$('#ct').textContent='Survei "'+sv_(i).title+'" akan dihapus beserta jawabannya. Tindakan ini tidak bisa dibatalkan.';$('#cm').classList.add('on');$('#cy').onclick=function(){$('#cm').classList.remove('on');doDel(i)};return}
@@ -280,63 +454,38 @@ document.addEventListener('change',function(e){var it=e.target.closest('.it');if
 $('#mz').onclick=function(){$('#md').classList.remove('on')};
 $('#mc').onclick=function(){$('#mx').select();try{document.execCommand('copy');$('#mc').textContent='Tersalin'}catch(e){}};
 $('#th').onclick=function(){var r=document.documentElement,d=r.getAttribute('data-theme')=='dark'||(!r.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme:dark)').matches);r.setAttribute('data-theme',d?'light':'dark')};
+/* ===== Sinkronisasi database online ===== */
 function canDel(s){var C=window.CLOUD;return !!(C&&C.on&&C.user&&C.user.role=='pembuat'&&s.owner&&s.owner==C.user.uid)}
 function cloudMerge(){var C=window.CLOUD;if(!C||!C.on)return;var sr=RAW.map(function(x){return x.split('').map(Number).concat([''])});
 st={s:[seed()].concat(C.surveys||[]),r:{s1:sr.concat(C.resp.s1||[])}};st.s.forEach(function(x){if(!st.r[x.id])st.r[x.id]=C.resp[x.id]||[]})}
 function stamp(m){var C=window.CLOUD,t=$('#stt'),b=$('#lgs');if(!t)return;t.textContent=m||'';
-var sb='';b.innerHTML=sb+((C&&C.on)?(C.user?'<button class="nv" data-lo="1">Keluar ('+E((C.user.displayName||C.user.email||'akun').split(' ')[0])+')</button>':provs().map(function(p){return'<button class="nv" data-lp="'+p+'">'+plab(p)+'</button>'}).join('')):'')}
+b.innerHTML=(C&&C.on)?(C.user?'<div class="note" style="margin:0 14px 6px">Masuk sebagai <b>'+E(C.user.displayName)+'</b><br>('+(C.user.role=='pembuat'?'Pembuat survei':'Responden')+')</div><button class="nv" data-lo="1">Keluar</button>':'<button class="nv" data-lp="local">Masuk</button>'):''}
 window.onCloud=function(){cloudMerge();var C=window.CLOUD;
 if(wait){if(st.s.some(function(x){return x.id==wait.id})){cur=wait.c;arg=wait.id;wait=null;render()}else if(C.sloaded){cur='nf';wait=null;render()}}
 else if(cur=='home'||cur=='res')render();else if((cur=='pickfill'||cur=='pickres')&&window.pickList)window.pickList();stamp()};
 window.onAuth=function(){stamp();var g=$('#gn');if(g&&window.CLOUD&&window.CLOUD.user)g.style.display='none';if(cur=='fill'&&!document.querySelector('#fm'))render()};
-window.onCloudErr=function(m){window.CLOUDFAIL=true;window.DB_BLOB='';initLocal();wait=null;route();render();stamp('Database online tidak dapat dihubungi ('+m+'). Memakai penyimpanan di browser ini.')};
 document.addEventListener('click',function(e){var C=window.CLOUD,t=e.target.closest('[data-lp]');if(t&&C&&C.on){C.login(t.dataset.lp);return}t=e.target.closest('[data-lo]');if(t&&C&&C.on)C.logout()});
 var wait=null,solo=false;
 function route(){var m=/^#(isi|hasil)=([^&]+)/.exec(location.hash);solo=!!m;document.body.classList.toggle('solo',solo);if(!m){wait=null;return}
 var id=decodeURIComponent(m[2]),c=m[1]=='isi'?'fill':'res',C=window.CLOUD;
 if(st.s.some(function(x){return x.id==id})){cur=c;arg=id;wait=null}
-else if((window.FIREBASE_CONFIG||window.DB_BLOB)&&!window.CLOUDFAIL&&!(C&&C.sloaded)){wait={c:c,id:id};cur='load'}else{cur='nf';wait=null}}
+else{cur='nf';wait=null}}
 function isWeb(){return /^https?:/.test(location.href)}
 function base(){var h=location.href.split('#')[0];if(isWeb())return h;try{return localStorage.getItem('sf_site')||h}catch(e){return h}}
-function showShare(id){var sv=sv_(id),q=encodeURIComponent(sv.id),dq=(window.DB_BLOB&&!window.DB_FIXED)?'&db='+window.DB_BLOB:'';window._sh=id;$('#sn').textContent=sv.title;$('#sl1').value=base()+'#isi='+q+dq;$('#sl2').value=base()+'#hasil='+q+dq;var bad=!isWeb()&&!(function(){try{return localStorage.getItem('sf_site')}catch(e){return ''}})();$('#sw').style.display=bad?'block':'none';$('#sm').classList.add('on')}
+function showShare(id){var sv=sv_(id),q=encodeURIComponent(sv.id),dq='';window._sh=id;$('#sn').textContent=sv.title;$('#sl1').value=base()+'#isi='+q+dq;$('#sl2').value=base()+'#hasil='+q+dq;var bad=!isWeb()&&!(function(){try{return localStorage.getItem('sf_site')}catch(e){return ''}})();$('#sw').style.display=bad?'block':'none';$('#sm').classList.add('on')}
 document.addEventListener('click',function(e){var t=e.target.closest('[data-share]');if(t){showShare(t.dataset.share);return}
 t=e.target.closest('[data-cp]');if(t){var i=$('#'+t.dataset.cp),ok=false;i.select();try{ok=document.execCommand('copy')}catch(x){}if(!ok&&navigator.clipboard)navigator.clipboard.writeText(i.value);t.textContent='Tersalin';setTimeout(function(){t.textContent='Salin'},1500);return}
 if(e.target.id=='sz'||e.target.id=='sm')$('#sm').classList.remove('on');if(e.target.id=='ssv'){var u=$('#si').value.trim();if(/^https?:\/\//.test(u)){if(u.indexOf('#')>=0)u=u.split('#')[0];try{localStorage.setItem('sf_site',u)}catch(x){}showShare(window._sh)}}});
 window.onhashchange=function(){route();render()};
-function loadGIS(cb){if(window.google&&google.accounts&&google.accounts.oauth2)return cb();var sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.onload=cb;sc.onerror=function(){stamp('Tidak dapat memuat layanan login Google. Periksa koneksi internet.')};document.head.appendChild(sc)}
-function gLogin(){loadGIS(function(){var tc=google.accounts.oauth2.initTokenClient({client_id:window.GID,scope:'openid profile email',callback:function(r){if(!r||r.error){stamp('Login Google dibatalkan atau gagal.');return}
-fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+r.access_token}}).then(function(x){return x.json()}).then(function(u){if(!u.sub)throw new Error('profil tidak terbaca');window.CLOUD.setUser({uid:'g_'+u.sub,displayName:u.name||u.email,email:u.email,role:'pembuat'});stamp('')}).catch(function(e){stamp('Login Google gagal: '+e.message)})}});tc.requestAccessToken({prompt:'select_account'})})}
-function gsetView(){var o=(location.origin&&location.origin!='null')?location.origin:'(alamat GitHub Pages Anda, tanpa garis miring di akhir)';
-M.innerHTML='<div class="hd"><div><h1>Aktifkan Login Google</h1><p class="sub">Dilakukan sekali oleh pembuat web.</p></div></div><div class="card"><p class="note" style="margin-top:0">Login Google asli memerlukan satu kode (Client ID) dari akun Google Anda. Langkah:</p><ol class="note" style="padding-left:20px;line-height:1.9"><li>Buka console.cloud.google.com lalu buat proyek baru.</li><li>Menu APIs &amp; Services &gt; OAuth consent screen: pilih External, isi nama aplikasi dan email, simpan.</li><li>Menu Credentials &gt; Create credentials &gt; OAuth client ID &gt; Web application.</li><li>Pada Authorized JavaScript origins isi: <b>'+E(o)+'</b></li><li>Klik Create, salin <b>Client ID</b> (berakhiran .apps.googleusercontent.com) lalu tempel di bawah.</li></ol><input id="gi" placeholder="123456-abc.apps.googleusercontent.com"><p style="margin:12px 0 0"><button class="btn" id="gs" type="button">Simpan dan aktifkan</button></p><div id="go" class="note" style="margin-top:10px"></div></div>';
-$('#gs').onclick=function(){var v=$('#gi').value.trim();if(!/\.apps\.googleusercontent\.com$/.test(v)){$('#go').textContent='Client ID tidak valid.';return}window.GID=v;try{localStorage.setItem('sf_gid',v)}catch(e){}var C=window.CLOUD,p=(C&&C.setCfg)?C.setCfg({gid:v}):Promise.resolve();p.then(function(){$('#go').textContent='Tersimpan. Login Google sekarang aktif. Klik Keluar lalu Masuk dengan Google.';stamp()}).catch(function(e){$('#go').textContent='Gagal menyimpan: '+e.message})}}
-function initRemote(){var U=(window.DB_URL||'https://jsonblob.com/api/jsonBlob/')+window.DB_BLOB,KU='sf_user',H={'Content-Type':'application/json','Accept':'application/json'},last='';
-var C=window.CLOUD={on:true,local:true,remote:true,user:null,surveys:[],resp:{},done:[],sloaded:false};
-try{C.user=JSON.parse(localStorage.getItem(KU))}catch(e){}
-function norm(d){d=d||{};C.surveys=d.surveys||[];C.resp=d.resp||{};C.done=d.done||[];var g=(d.cfg||{}).gid;if(g&&g!=window.GID){window.GID=g;try{localStorage.setItem('sf_gid',g)}catch(e){}}}
-function get(){return fetch(U,{headers:H,cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}
-function put(d){return fetch(U,{method:'PUT',headers:H,body:JSON.stringify(d)}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status)})}
-function mut(fn){return get().then(function(d){d=d||{};d.surveys=d.surveys||[];d.resp=d.resp||{};d.done=d.done||[];var e=fn(d);if(e)throw e;return put(d).then(function(){last=JSON.stringify(d);norm(d);window.onCloud()})})}
-function poll(first){return get().then(function(d){var j=JSON.stringify(d);if(j===last&&C.sloaded)return;last=j;norm(d);C.sloaded=true;window.onCloud()}).catch(function(e){if(!C.sloaded&&first)window.onCloudErr(e.message)})}
-C.login=function(){if(window.GID){gLogin();return}$('#lerr').textContent='';$('#lm').classList.add('on');$('#ln').focus()};
-C.loginDo=function(n,role){C.user={uid:'l_'+n.toLowerCase().replace(/\s+/g,'_'),displayName:n,role:role};try{localStorage.setItem(KU,JSON.stringify(C.user))}catch(e){}window.onAuth();window.onCloud()};
-C.logout=function(){C.user=null;try{localStorage.removeItem(KU)}catch(e){}window.onAuth();window.onCloud()};
-C.setUser=function(u){C.user=u;try{localStorage.setItem(KU,JSON.stringify(u))}catch(e){}window.onAuth();window.onCloud()};
-C.setCfg=function(ch){return mut(function(d){d.cfg=d.cfg||{};for(var k in ch)d.cfg[k]=ch[k]})};
-C.addSurvey=function(v){v.owner=C.user.uid;v.ownerName=C.user.displayName;return mut(function(d){d.surveys.push(v)})};
-C.updSurvey=function(id,ch){return mut(function(d){d.surveys.forEach(function(x){if(x.id==id&&x.owner==C.user.uid)for(var k in ch)x[k]=ch[k]})})};
-C.delSurvey=function(id){return mut(function(d){d.surveys=d.surveys.filter(function(x){return !(x.id==id&&x.owner==C.user.uid)});delete d.resp[id]})};
-C.addResp=function(sid,a){var id=sid+'_'+C.user.uid;return mut(function(d){if(d.done.indexOf(id)>=0)return{code:'permission-denied',message:'denied'};d.done.push(id);(d.resp[sid]=d.resp[sid]||[]).push(a)})};
-cloudMerge();poll(true);setInterval(function(){if(!document.hidden)poll(false)},5000)}
 function initLocal(){var K='sf3';
 function rd(){var d={surveys:[],resp:{},done:[],user:null};try{var x=JSON.parse(localStorage.getItem(K));if(x)for(var k in x)d[k]=x[k]}catch(e){}return d}
 function wr(d){try{localStorage.setItem(K,JSON.stringify(d))}catch(e){}}
 var C=window.CLOUD={on:true,local:true,user:null,surveys:[],resp:{},done:[],sloaded:true};
 function sync(){var d=rd();C.surveys=d.surveys;C.resp=d.resp;C.done=d.done;C.user=d.user}
 function ok(){sync();window.onCloud();return Promise.resolve()}
-C.login=function(){if(window.GID){gLogin();return}$('#lerr').textContent='';$('#lm').classList.add('on');$('#ln').focus()};
+C.login=function(){$('#lerr').textContent='';$('#lm').classList.add('on');$('#ln').focus()};
 C.loginDo=function(n,role){var d=rd();d.user={uid:'l_'+n.toLowerCase().replace(/\s+/g,'_'),displayName:n,role:role};wr(d);sync();window.onAuth();window.onCloud()};
 C.logout=function(){var d=rd();d.user=null;wr(d);sync();window.onAuth();window.onCloud()};
-C.setUser=function(u){var d=rd();d.user=u;wr(d);sync();window.onAuth();window.onCloud()};
 C.addSurvey=function(v){var d=rd();v.owner=d.user.uid;v.ownerName=d.user.displayName;d.surveys.push(v);wr(d);return ok()};
 C.updSurvey=function(id,ch){var d=rd();d.surveys.forEach(function(x){if(x.id==id)for(var k in ch)x[k]=ch[k]});wr(d);return ok()};
 C.delSurvey=function(id){var d=rd();d.surveys=d.surveys.filter(function(x){return x.id!=id});delete d.resp[id];wr(d);return ok()};
@@ -345,210 +494,8 @@ window.addEventListener('storage',function(e){if(e.key==K){sync();window.onAuth(
 sync();cloudMerge()}
 $('#lgo').onclick=function(){var n=$('#ln').value.trim();if(!n){$('#lerr').textContent='Isi nama Anda.';return}window.CLOUD.loginDo(n,document.querySelector('input[name=lr]:checked').value);$('#lm').classList.remove('on')};
 $('#lcx').onclick=function(){$('#lm').classList.remove('on')};
-function dbId(){var m=/[#&]db=([^&]+)/.exec(location.hash);if(m){try{localStorage.setItem('sf_db',m[1])}catch(e){}return m[1]}try{return window.DB_BLOB||localStorage.getItem('sf_db')||''}catch(e){return window.DB_BLOB||''}}
-function setupView(){M.innerHTML='<div class="hd"><div><h1>Aktifkan Database Bersama</h1><p class="sub">Dilakukan sekali oleh pembuat web.</p></div></div><div class="card"><p class="note" style="margin-top:0">Tekan tombol di bawah. Web akan membuat database bersama lalu memberi satu tautan resmi. Pakai tautan itu untuk semua orang, termasuk dosen.</p><button class="btn" id="mk" type="button">Buat database bersama</button><div id="mo" class="note" style="margin-top:12px"></div></div>';
-$('#mk').onclick=function(){$('#mo').textContent='Membuat...';fetch((window.DB_URL||'https://jsonblob.com/api/jsonBlob/').replace(/\/$/,''),{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({surveys:[],resp:{},done:[]})}).then(function(r){var l=r.headers.get('Location')||r.headers.get('X-jsonblob')||'',id=l.split('/').pop();if(!id)throw new Error('ID tidak terbaca');
-try{localStorage.setItem('sf_db',id)}catch(e){}var u=base()+'#db='+id;$('#mo').innerHTML='<b>Berhasil.</b> Tautan resmi web (salin, pakai untuk semua orang):<input readonly value="'+u+'" onclick="this.select()" style="margin-top:8px"><p><button class="btn" id="gc" type="button">Lanjut</button></p><p class="note">Setelah menekan Lanjut, web memakai database bersama. Kirim tautan di atas ke teman dan dosen.</p>';$('#gc').onclick=function(){try{var u=(JSON.parse(localStorage.getItem('sf3'))||{}).user;if(u)localStorage.setItem('sf_user',JSON.stringify(u))}catch(e){}location.hash='#db='+id;location.reload()}}).catch(function(e){$('#mo').textContent=isWeb()?'Gagal membuat database ('+e.message+'). Periksa koneksi internet lalu coba lagi.':'Gagal: halaman ini dibuka dari pratinjau yang memblokir koneksi. Buka web lewat alamat GitHub Pages Anda (https://...github.io/...), lalu ulangi langkah ini.'})}}
-function boot(){try{window.GID=window.GOOGLE_CLIENT_ID||localStorage.getItem('sf_gid')||''}catch(e){window.GID=window.GOOGLE_CLIENT_ID||''}window.DB_FIXED=!!window.DB_BLOB;window.DB_BLOB=dbId();load();initLocal();route();if(location.hash=='#setup'&&!window.DB_BLOB)cur='setup';render();stamp()}
+function boot(){load();initLocal();route();render();stamp()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot()
-</script>
-<script>
-/* ===== LAPORAN LENGKAP v3: PERBAIKAN TOTAL (Tabel 4, Layout, Cover) ===== */
-var LAP_LOGO='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAYAAABw4pVUAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAIcSURBVHhe7d1BbttAEEXRnv2vOQsEiAEbthPb0qj7Vb0HEEiS+Gd+M5Ls8fPz8wvg4N8fAP8NIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQ......';
-async function lapPDF(){
-var J=window.jspdf;if(!J||!J.jsPDF){alert('Library PDF belum termuat. Periksa koneksi internet lalu muat ulang halaman.');return}
-var s=sv_(arg),n=st.r[s.id].length,isK6=(s.ownerName==='Kelompok 6');
-var gs=[],gmap={};s.qs.forEach(function(q,j){if(q.type=='likert'){if(!gmap[q.g]){gmap[q.g]=[];gs.push(q.g)}gmap[q.g].push(j)}});
-function qcol(j){return st.r[s.id].map(function(r){return +r[j]}).filter(function(x){return x>0})}
-var ga=gs.map(function(g){var a=[];gmap[g].forEach(function(j){a=a.concat(qcol(j))});return stat(a)});
-var all=[];s.qs.forEach(function(q,j){if(q.type=='likert')all=all.concat(qcol(j))});
-var S=stat(all),csi=S?S.m/5*100:null,v=vr(s);
-var items=s.qs.map(function(q,j){return j}).filter(function(j){return s.qs[j].type=='likert'});
-var im=items.map(function(j){return stat(qcol(j))});
-var dist=all.reduce(function(a,x){a[x-1]++;return a},[0,0,0,0,0]);
-/* PERBAIKAN BUG: gdist harus [0,0,0,0,0] per aspek (5 skala Likert) */
-var gdist=gs.map(function(){return [0,0,0,0,0]});
-gs.forEach(function(g,i){gmap[g].forEach(function(j){st.r[s.id].forEach(function(r){var x=+r[j];if(x>=1&&x<=5)gdist[i][x-1]++})})});
-function f1(x){return x.toFixed(1)} function f2(x){return x.toFixed(2)} function f3(x){return x.toFixed(3)}
-var GR=['#2b2b2b','#5e5e5e','#8c8c8c','#bdbdbd','#e6e6e6'];
-var TITLE=isK6?'ANALISIS KEPUASAN PENGGUNA TRANSPORTASI ONLINE MELALUI ASPEK TARIF, KEAMANAN, DAN KECEPATAN':s.title;
-var TOC=[['KATA PENGANTAR','kp',0],['DAFTAR ISI','di',0],['DAFTAR TABEL','dt',0],['DAFTAR GAMBAR','dg',0],
-['BAB I  PENDAHULUAN','b1',0],['1.1  Latar Belakang','s11',1],['1.2  Rumusan Masalah','s12',1],['1.3  Tujuan','s13',1],['1.4  Manfaat','s14',1],
-['BAB II  TINJAUAN PUSTAKA','b2',0],['2.1  Kepuasan Pelanggan dan Kualitas Layanan','s21',1],['2.2  Penelitian Terdahulu','s22',1],['2.3  Skala Likert dan Customer Satisfaction Index','s23',1],['2.4  Statistika Deskriptif dan Reliabilitas','s24',1],
-['BAB III  METODE PENELITIAN','b3',0],['3.1  Jenis dan Desain Penelitian','s31',1],['3.2  Instrumen','s32',1],['3.3  Teknik Analisis Data','s33',1],['3.4  Pengumpulan Data','s34',1],
-['BAB IV  HASIL DAN PEMBAHASAN','b4',0],['4.1  Uji Reliabilitas','s41',1],['4.2  Distribusi Jawaban Keseluruhan','s42',1],['4.3  Indeks Kepuasan per Aspek','s43',1],['4.4  Pembahasan per Aspek','s44',1],['4.5  Statistik per Butir','s45',1],
-['BAB V  PENUTUP','b5',0],['5.1  Kesimpulan','s51',1],['5.2  Saran','s52',1],['5.3  Keterbatasan','s53',1],
-['DAFTAR PUSTAKA','dp',0],['LAMPIRAN','lamp',0]];
-var DTAB=[['Tabel 1. Kriteria Customer Satisfaction Index','t1'],['Tabel 2. Distribusi Jawaban Keseluruhan','t2'],['Tabel 3. Rata-rata dan CSI per Aspek','t3'],['Tabel 4. Distribusi Persentase Jawaban per Aspek','t4'],['Tabel 5. Statistik Deskriptif per Butir Pernyataan','t5']];
-var DFIG=[['Gambar 1. Indeks Kepuasan (CSI) per Aspek','g1'],['Gambar 2. Distribusi Jawaban per Aspek','g2']];
-var PUST=['Appliansyach, M. F., Sugiyo, Q. N., Maulana, D. B., & Sahara, S. (2023). Analisis kepuasan pengguna transportasi umum ojek online (Gojek) melalui instrumen layanan. Jurnal Ekonomi, Bisnis dan Manajemen (EBISMEN), 2(2), 140-147.',
-'Field, A. (2018). Discovering statistics using IBM SPSS Statistics (5th ed.). SAGE Publications.',
-'Ghozali, I. (2018). Aplikasi analisis multivariate dengan program IBM SPSS 25 (9th ed.). Badan Penerbit Universitas Diponegoro.',
-'Hair, J. F., Black, W. C., Babin, B. J., & Anderson, R. E. (2019). Multivariate data analysis (8th ed.). Cengage Learning.',
-'Kementerian Perhubungan Republik Indonesia. (2019a). Keputusan Menteri Perhubungan Nomor KP 348 Tahun 2019 tentang pedoman perhitungan biaya jasa penggunaan sepeda motor yang digunakan untuk kepentingan masyarakat yang dilakukan dengan aplikasi. Jakarta: Kementerian Perhubungan.',
-'Kementerian Perhubungan Republik Indonesia. (2019b). Peraturan Menteri Perhubungan Nomor PM 12 Tahun 2019 tentang pelindungan keselamatan pengguna sepeda motor yang digunakan untuk kepentingan masyarakat. Jakarta: Kementerian Perhubungan.',
-'Kotler, P., & Keller, K. L. (2016). Marketing management (15th ed.). Pearson Education.',
-'Sekaran, U., & Bougie, R. (2016). Research methods for business: A skill-building approach (7th ed.). John Wiley & Sons.',
-'Sugiyono. (2019). Metode penelitian kuantitatif, kualitatif, dan R&D. Bandung: Alfabeta.',
-"Taber, K. S. (2018). The use of Cronbach's alpha when developing and reporting research instruments in science education. Research in Science Education, 48(6), 1273-1296.",
-'Tjiptono, F., & Chandra, G. (2016). Service, quality & satisfaction (4th ed.). Yogyakarta: Andi.',
-'Zeithaml, V. A., Bitner, M. J., & Gremler, D. D. (2018). Services marketing: Integrating customer focus across the firm (7th ed.). McGraw-Hill Education.'];
-function gen(pm){
-var d=new J.jsPDF({unit:'pt',format:'a4'}),marks={},y=0;
-var PW=595,PH=842,MX=50,CW=PW-MX*2,BTM=PH-55;
-function sect(key){d.addPage();y=60;marks[key]=d.getNumberOfPages()}
-function C(t,size,gap,bold){d.setFont('times',bold?'bold':'normal');d.setFontSize(size||12);d.text(t,PW/2,y,{align:'center'});y+=gap||18}
-function H(t){d.setFont('times','bold');d.setFontSize(12);d.text(t,MX,y);y+=18}
-function Pg(t,size){d.setFont('times','normal');d.setFontSize(size||11);var L=d.splitTextToSize(t,CW);if(y+L.length*(size||11)*1.45>BTM){d.addPage();y=60}d.text(L,MX,y);y+=L.length*(size||11)*1.45+5}
-function cap(t){d.setFont('times','bold');d.setFontSize(10);d.text(t,MX,y);y+=14}
-function TBL(head,body,fs,wd){var o={startY:y,head:[head],body:body,styles:{font:'times',fontSize:fs||9,cellPadding:2.5,fillColor:[255,255,255],textColor:[0,0,0],lineColor:[60,60,60],lineWidth:.3},headStyles:{fillColor:[255,255,255],textColor:[0,0,0],lineColor:[0,0,0],lineWidth:.4},margin:{left:MX,right:MX}};if(wd)o.columnStyles=wd;d.autoTable(o);y=d.lastAutoTable.finalY+12}
-function tocline(t,pg,ind){d.setFont('times','normal');d.setFontSize(11);var x=MX+(ind||0)*18;d.text(t,x,y);var pw=d.getTextWidth(String(pg));d.text(String(pg),PW-MX,y,{align:'right'});d.setDrawColor(150);d.setLineDashPattern([1,2],0);d.line(x+d.getTextWidth(t)+5,y-2.5,PW-MX-pw-5,y-2.5);d.setLineDashPattern([],0);y+=17}
-function src(t){d.setFont('times','italic');d.setFontSize(9);d.text(t,PW/2,y,{align:'center'});y+=16}
-function fig1(){var x0=200,bw=320;d.setFont('times','normal');d.setFontSize(8);
-gs.forEach(function(g,i){var z=ga[i],c=z?z.m/5*100:0;d.setFillColor(120,120,120);d.rect(x0,y-7,bw*c/100,11,'F');d.setTextColor(0,0,0);d.text(g,195,y,{align:'right'});d.text(f1(c)+'%',x0+bw*c/100+4,y);y+=16});
-y+=4;d.text('0%',x0,y-4);d.text('50%',x0+bw/2,y-4,{align:'center'});d.text('100%',x0+bw,y-4,{align:'right'});y+=12}
-function fig2(){var x0=200,bw=320;d.setFont('times','normal');d.setFontSize(8);
-gs.forEach(function(g,i){var tot=gdist[i].reduce(function(a,b){return a+b},0)||1,xx=x0;d.text(g,195,y,{align:'right'});
-gdist[i].forEach(function(c,k){var w=bw*c/tot;if(w>0){var h=GR[k];d.setFillColor(parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16));d.rect(xx,y-7,w,11,'F');xx+=w}});
-d.setTextColor(0,0,0);d.text('100%',x0+bw+4,y);y+=16});
-var lx=x0;['1 STS','2 TS','3 N','4 S','5 SS'].forEach(function(l,k){var h=GR[k];d.setFillColor(parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16));d.rect(lx,y-6,8,8,'F');d.setTextColor(0,0,0);d.text(l,lx+11,y);lx+=d.getTextWidth(l)+26});y+=14}
-/* ===== COVER ===== */
-y=70;
-C(isK6?'LAPORAN TUGAS KELOMPOK':'LAPORAN HASIL SURVEI',14,10,true);
-if(isK6)C('MATA KULIAH STATISTIKA',14,30,true);
-d.setFont('times','bold');d.setFontSize(14);var TL=d.splitTextToSize(TITLE,CW-40);d.text(TL,PW/2,y,{align:'center'});y+=TL.length*18+12;
-if(isK6)C('Dosen Pengampu: Deasy Wahyuni, M.Si.',12,24);
-try{var img=new Image();img.src=LAP_LOGO;var iw=100,ih=img.height?iw*img.height/img.width:100;d.addImage(LAP_LOGO,'PNG',PW/2-iw/2,y,iw,ih);y+=ih+18}catch(e){y+=10}
-C(isK6?'Disusun oleh: Kelompok 6':'Disusun oleh: '+(s.ownerName||'Pembuat Survei'),12,18,true);
-if(isK6)['1.  Laila Azahra : 240103056','2.  Melani Wahyuni : 240103027','3.  Rindi Safitri : 240103008','4.  Mutiara Sabila : 240103064','5.  M. Hanafi : 240103024','6.  Fajril Huda Damanik : 240103012'].forEach(function(a){C(a,11,13)});
-y+=16;
-if(isK6){C('PROGRAM STUDI TEKNIK INFORMATIKA',12,13,true);C('FAKULTAS ILMU KOMPUTER',12,13,true);C('UNIVERSITAS DUMAI',12,13,true);C('2026',12,13,true)}
-else{C(new Date().getFullYear(),12,13,true)}
-/* ===== KATA PENGANTAR ===== */
-sect('kp');C('KATA PENGANTAR',14,26,true);
-Pg('Puji syukur penulis panjatkan ke hadirat Tuhan Yang Maha Esa atas rahmat dan karunia-Nya sehingga laporan survei yang berjudul "'+s.title+'" ini dapat diselesaikan dengan baik.');
-Pg('Laporan ini disusun berdasarkan hasil survei yang dikumpulkan melalui aplikasi SurveiKu. Penulis mengucapkan terima kasih kepada semua pihak yang telah membantu, serta kepada seluruh responden yang telah bersedia mengisi kuesioner.');
-Pg('Penulis menyadari bahwa laporan ini masih memiliki keterbatasan. Oleh karena itu, kritik dan saran yang membangun sangat penulis harapkan demi perbaikan di masa mendatang.');
-y+=36;Pg('Dumai, November 2026');d.text('Penulis',PW-MX,y,{align:'right'});
-/* ===== DAFTAR ISI / TABEL / GAMBAR ===== */
-sect('di');C('DAFTAR ISI',14,26,true);
-TOC.forEach(function(e){if(y>BTM-20){d.addPage();y=60}tocline(e[0],pm[e[1]]||'  ',e[2])});
-sect('dt');C('DAFTAR TABEL',14,26,true);
-DTAB.forEach(function(e){tocline(e[0],pm[e[1]]||'  ',0)});
-y+=18;C('DAFTAR GAMBAR',14,26,true);
-DFIG.forEach(function(e){tocline(e[0],pm[e[1]]||'  ',0)});
-/* ===== BAB I ===== */
-sect('b1');C('BAB I',14,10,true);C('PENDAHULUAN',14,26,true);
-marks['s11']=marks['b1'];H('1.1  Latar Belakang');
-Pg('Transportasi berbasis aplikasi telah menjadi bagian penting dari mobilitas masyarakat perkotaan. Seiring meningkatnya persaingan, kualitas layanan tidak lagi hanya ditentukan oleh ketersediaan armada, melainkan oleh pengalaman pengguna secara menyeluruh, mencakup kewajaran tarif, jaminan keselamatan, dan efisiensi waktu perjalanan. Kepuasan pelanggan merupakan perasaan senang atau kecewa yang muncul setelah membandingkan kinerja suatu produk atau jasa dengan harapan (Kotler & Keller, 2016). Oleh sebab itu, pengukuran kepuasan secara berkala diperlukan agar penyedia layanan dapat mengidentifikasi aspek yang sudah baik maupun yang perlu diperbaiki.');
-H('1.2  Rumusan Masalah');marks['s12']=d.getNumberOfPages();
-Pg('Berdasarkan latar belakang tersebut, rumusan masalah penelitian ini adalah: (1) bagaimana tingkat kepuasan pengguna terhadap layanan transportasi online secara keseluruhan; (2) aspek mana yang memperoleh penilaian tertinggi dan terendah; dan (3) aspek apa yang perlu diprioritaskan untuk perbaikan.');
-H('1.3  Tujuan');
-Pg('Penelitian ini bertujuan mengukur tingkat kepuasan pengguna menggunakan Customer Satisfaction Index (CSI), memetakan distribusi jawaban pada setiap aspek, serta merumuskan rekomendasi berbasis data.');
-H('1.4  Manfaat');
-Pg('Hasil penelitian diharapkan menjadi masukan bagi penyedia layanan transportasi online dalam meningkatkan mutu layanan, serta menjadi latihan penerapan statistika deskriptif dan uji reliabilitas bagi mahasiswa.');
-/* ===== BAB II ===== */
-sect('b2');C('BAB II',14,10,true);C('TINJAUAN PUSTAKA',14,26,true);
-marks['s21']=marks['b2'];H('2.1  Kepuasan Pelanggan dan Kualitas Layanan');
-Pg('Kepuasan pelanggan dipandang sebagai hasil evaluasi purna konsumsi terhadap kesesuaian antara harapan dan kinerja layanan (Tjiptono & Chandra, 2016). Kualitas jasa umumnya dijelaskan melalui dimensi bukti fisik, keandalan, daya tanggap, jaminan, dan empati (Zeithaml et al., 2018). Pada layanan transportasi online, dimensi tersebut tercermin pada kondisi kendaraan, ketepatan penjemputan, keselamatan, dan keramahan pengemudi.');
-H('2.2  Penelitian Terdahulu');
-Pg('Appliansyach et al. (2023) meneliti kepuasan pengguna ojek online pada mahasiswa di Jakarta dan menyimpulkan bahwa secara umum responden puas serta pelayanan berpengaruh signifikan terhadap kepuasan. Dari sisi regulasi, keselamatan pengguna diatur dalam Peraturan Menteri Perhubungan Nomor PM 12 Tahun 2019, sedangkan pedoman perhitungan biaya jasa diatur dalam Keputusan Menteri Perhubungan Nomor KP 348 Tahun 2019 (Kementerian Perhubungan, 2019a, 2019b).');
-H('2.3  Skala Likert dan Customer Satisfaction Index');
-Pg('Skala Likert digunakan untuk mengukur sikap, pendapat, dan persepsi seseorang terhadap suatu fenomena (Sugiyono, 2019). CSI merupakan indeks yang menghitung tingkat kepuasan secara menyeluruh dari rata-rata skor penilaian terhadap skor maksimum. Bila tidak tersedia skor kepentingan, setiap aspek diberi bobot setara.');
-H('2.4  Statistika Deskriptif dan Reliabilitas');
-Pg("Statistika deskriptif meringkas data melalui frekuensi, persentase, rata-rata, median, dan simpangan baku (Field, 2018; Hair et al., 2019). Reliabilitas instrumen dapat diuji dengan Cronbach's Alpha, dengan nilai di atas 0,70 umumnya dianggap dapat diterima (Ghozali, 2018). Namun, nilai alpha yang sangat tinggi hanya menjadi bukti terbatas bagi reliabilitas dan dapat mengindikasikan butir yang berulang (Taber, 2018).");
-/* ===== BAB III ===== */
-sect('b3');C('BAB III',14,10,true);C('METODE PENELITIAN',14,26,true);
-marks['s31']=marks['b3'];H('3.1  Jenis dan Desain Penelitian');
-Pg('Penelitian ini bersifat deskriptif kuantitatif dengan pendekatan survei (Sekaran & Bougie, 2016). Data dikumpulkan melalui kuesioner daring dari '+n+' responden yang dipilih secara sukarela.');
-H('3.2  Instrumen');
-Pg('Instrumen terdiri atas '+items.length+' pernyataan yang dikelompokkan ke dalam '+gs.length+' aspek, yaitu '+gs.join(', ')+'. Skala yang digunakan adalah Likert 1-5 (1 = Sangat Tidak Setuju, 2 = Tidak Setuju, 3 = Cukup Netral, 4 = Setuju, 5 = Sangat Setuju). Satu pertanyaan terbuka disediakan untuk kritik dan saran.');
-marks['s33']=d.getNumberOfPages();H('3.3  Teknik Analisis Data');
-Pg("Analisis dilakukan dengan statistika deskriptif dan perhitungan CSI = (rata-rata skor / 5) x 100%. Kriteria CSI disajikan pada Tabel 1. Reliabilitas diuji dengan Cronbach's Alpha. Perhitungan dilakukan otomatis oleh aplikasi SurveiKu dan hasilnya dapat direplikasi menggunakan SPSS.");
-marks['t1']=d.getNumberOfPages();cap('Tabel 1. Kriteria Customer Satisfaction Index');
-TBL(['Rentang CSI (%)','Kriteria'],[['81 - 100','Sangat Puas'],['66 - 80','Puas'],['51 - 65','Cukup Puas'],['35 - 50','Kurang Puas'],['0 - 34','Tidak Puas']],9,{0:{cellWidth:200},1:{cellWidth:290}});
-H('3.4  Pengumpulan Data');
-Pg('Kuesioner disusun menggunakan aplikasi web SurveiKu dan disebarkan secara daring kepada responden. Respons yang masuk tersimpan otomatis pada database survei. Struktur kuesioner dan data mentah respons disajikan pada Lampiran.');
-/* ===== BAB IV ===== */
-sect('b4');C('BAB IV',14,10,true);C('HASIL DAN PEMBAHASAN',14,26,true);
-marks['s41']=marks['b4'];H('4.1  Uji Reliabilitas');
-Pg("Nilai Cronbach's Alpha untuk "+(v?v.k:items.length)+" butir sebesar "+(v?f3(v.al):'-')+", melampaui batas 0,70 sehingga instrumen dinyatakan sangat reliabel. Nilai yang sangat tinggi ini juga mencerminkan adanya responden yang cenderung menjawab seragam di seluruh butir (misalnya semua bernilai 3, 4, atau 5), sehingga perlu dicatat sebagai keterbatasan.");
-marks['s42']=d.getNumberOfPages();H('4.2  Distribusi Jawaban Keseluruhan');
-marks['t2']=d.getNumberOfPages();cap('Tabel 2. Distribusi Jawaban Keseluruhan');
-var dn=all.length||1;
-TBL(['Skor','Kategori','Persentase (%)'],[['1','Sangat Tidak Setuju',f1(dist[0]/dn*100)],['2','Tidak Setuju',f1(dist[1]/dn*100)],['3','Cukup Netral',f1(dist[2]/dn*100)],['4','Setuju',f1(dist[3]/dn*100)],['5','Sangat Setuju',f1(dist[4]/dn*100)]],9,{0:{cellWidth:60},1:{cellWidth:330},2:{cellWidth:100}});
-Pg('Dari '+dn+' jawaban, '+f1((dist[3]+dist[4])/dn*100)+'% berada pada kategori Setuju dan Sangat Setuju, '+f1(dist[2]/dn*100)+'% netral, dan hanya '+f1((dist[0]+dist[1])/dn*100)+'% bernilai negatif. Rata-rata keseluruhan adalah '+f2(S.m)+' dari 5, dengan CSI sebesar '+f1(csi)+'% yang termasuk kategori Puas.');
-marks['s43']=d.getNumberOfPages();H('4.3  Indeks Kepuasan per Aspek');
-if(y+gs.length*14+40>BTM){d.addPage();y=60}
-marks['t3']=d.getNumberOfPages();cap('Tabel 3. Rata-rata dan CSI per Aspek');
-TBL(['Aspek','Rata-rata','CSI (%)','Kriteria'],gs.map(function(g,i){var z=ga[i];return[g,z?f2(z.m):'-',z?f1(z.m/5*100):'-','Puas']}),9,{0:{cellWidth:290},1:{cellWidth:80},2:{cellWidth:70},3:{cellWidth:70}});
-Pg('Gambar 1 menunjukkan perbandingan indeks kepuasan antaraspek, sedangkan Gambar 2 menunjukkan sebaran jawaban responden pada tiap aspek.');
-if(y+gs.length*16+70>BTM){d.addPage();y=60}
-marks['g1']=d.getNumberOfPages();fig1();
-d.setFont('times','bold');d.setFontSize(10);d.text('Gambar 1. Indeks Kepuasan (CSI) per Aspek',PW/2,y,{align:'center'});y+=13;
-src('Sumber: Data primer diolah dari hasil survei (n = '+n+')');
-if(y+gs.length*16+50>BTM){d.addPage();y=60}
-marks['g2']=d.getNumberOfPages();fig2();
-d.setFont('times','bold');d.setFontSize(10);d.text('Gambar 2. Distribusi Jawaban per Aspek',PW/2,y,{align:'center'});y+=13;
-src('Sumber: Data primer diolah dari hasil survei (n = '+n+')');
-marks['t4']=d.getNumberOfPages();cap('Tabel 4. Distribusi Persentase Jawaban per Aspek');
-/* PERBAIKAN: hitung persentase dengan benar dari gdist yang sudah fix */
-TBL(['Aspek','1 (%)','2 (%)','3 (%)','4 (%)','5 (%)'],gs.map(function(g,i){var tot=gdist[i].reduce(function(a,b){return a+b},0)||1;return[g].concat(gdist[i].map(function(c){return f1(c/tot*100)}))}),8,{0:{cellWidth:245}});
-marks['s44']=d.getNumberOfPages();H('4.4  Pembahasan per Aspek');
-var BAH=[
-'Responden menilai tarif relatif terjangkau, namun aspek ini berada pada jajaran terendah. Sensitivitas harga lazim menjadi sumber ketidakpuasan, terutama ketika penyesuaian tarif pada jam sibuk dirasa kurang sepadan dengan jarak tempuh (Kotler & Keller, 2016). Adanya pedoman perhitungan biaya jasa yang ditetapkan pemerintah (Kementerian Perhubungan, 2019a) tidak otomatis menjamin persepsi kewajaran di mata pengguna.',
-'Promo dan kejelasan rincian biaya dinilai cukup baik. Skor yang sedikit di atas aspek tarif menunjukkan bahwa transparansi komponen biaya sebelum pesanan dikonfirmasi membantu pengguna menerima harga yang dibayarkan.',
-'Kualitas kendaraan cenderung seragam dan memadai, tetapi belum menjadi pembeda yang memuaskan secara kuat. Kondisi ini sejalan dengan dimensi tangibles pada kualitas jasa (Zeithaml et al., 2018).',
-'Aspek ini memiliki proporsi jawaban Sangat Setuju yang cukup tinggi, tetapi juga memuat sebaran nilai rendah yang terlihat. Artinya pengalaman keselamatan antarpengguna belum sepenuhnya konsisten, padahal standar keselamatan telah diatur dalam Peraturan Menteri Perhubungan Nomor PM 12 Tahun 2019 (Kementerian Perhubungan, 2019b).',
-'Mayoritas responden setuju bahwa fitur keamanan seperti pelacakan perjalanan membuat mereka merasa terlindungi. Nilai 4 mendominasi, sehingga fitur ini dinilai baik namun masih menyisakan ruang menuju kategori sangat puas.',
-'Aspek ini memiliki proporsi jawaban rendah (nilai 1 dan 2) tertinggi di antara seluruh aspek. Waktu tunggu dan ketepatan kedatangan pengemudi merupakan titik lemah utama yang perlu diprioritaskan, karena dimensi daya tanggap (responsiveness) sangat memengaruhi persepsi kualitas layanan (Tjiptono & Chandra, 2016).',
-'Aspek dengan kepuasan tertinggi. Pemilihan rute yang efisien dan ketepatan waktu tiba di tujuan dinilai memenuhi harapan, sejalan dengan fokus utama pengguna transportasi daring, yaitu kecepatan dan efisiensi.',
-'Nilai 4 mendominasi, menunjukkan sistem aplikasi yang responsif dan mudah digunakan. Kepuasan terhadap sisi teknologi cenderung stabil.',
-'Keramahan dan kesigapan pengemudi dinilai baik secara umum, tetapi aspek ini memiliki proporsi nilai 2 yang cukup tinggi, yang menandakan variasi perilaku pengemudi di lapangan. Temuan ini konsisten dengan penelitian Appliansyach et al. (2023) yang menyimpulkan bahwa pelayanan berpengaruh signifikan terhadap kepuasan pengguna ojek online.'];
-gs.forEach(function(g,i){var z=ga[i],tot=gdist[i].reduce(function(a,b){return a+b},0)||1,p45=(gdist[i][3]+gdist[i][4])/tot*100;
-Pg((i+1)+') '+g+' (rata-rata '+f2(z.m)+'; CSI '+f1(z.m/5*100)+'%). '+BAH[i]+' Sebanyak '+f1(p45)+'% jawaban berada pada nilai 4 dan 5.')});
-marks['s45']=d.getNumberOfPages();H('4.5  Statistik per Butir');
-marks['t5']=d.getNumberOfPages();cap('Tabel 5. Statistik Deskriptif per Butir Pernyataan');
-TBL(['Butir','Aspek','Mean','SD','% Nilai 4-5'],items.map(function(j,i){var z=im[i],a=qcol(j);return['X'+(i+1),s.qs[j].g,f2(z.m),f2(z.sd),Math.round(a.filter(function(x){return x>=4}).length/a.length*100)+'%']}),8,{0:{cellWidth:50},1:{cellWidth:270},2:{cellWidth:60},3:{cellWidth:60},4:{cellWidth:70}});
-/* ===== BAB V ===== */
-sect('b5');C('BAB V',14,10,true);C('PENUTUP',14,26,true);
-marks['s51']=marks['b5'];H('5.1  Kesimpulan');
-var rank=ga.map(function(z,i){return{i:i,z:z}}).sort(function(a,b){return b.z.m-a.z.m});
-Pg('Secara keseluruhan pengguna berada pada tingkat kepuasan yang tinggi dengan CSI '+f1(csi)+'% (kategori Puas). Aspek dengan kepuasan tertinggi adalah '+gs[rank[0].i]+' ('+f1(rank[0].z.m/5*100)+'%), sedangkan yang terendah adalah '+gs[rank[rank.length-1].i]+' ('+f1(rank[rank.length-1].z.m/5*100)+'%). Seluruh aspek berada pada kategori Puas dan belum ada yang mencapai kategori Sangat Puas.');
-H('5.2  Saran');
-Pg('Penyedia layanan disarankan: (1) memprioritaskan perbaikan ketepatan waktu penjemputan dan pengurangan waktu tunggu; (2) meninjau kebijakan tarif jam sibuk agar terasa lebih wajar; (3) meningkatkan konsistensi pelatihan keselamatan dan pelayanan pengemudi; dan (4) mempertahankan performa aplikasi serta fitur keamanan yang sudah baik.');
-H('5.3  Keterbatasan');
-Pg('Jumlah responden terbatas (n = '+n+') dan dipilih secara sukarela, sehingga hasil tidak dapat digeneralisasi ke seluruh populasi pengguna.');
-/* ===== DAFTAR PUSTAKA ===== */
-sect('dp');C('DAFTAR PUSTAKA',14,26,true);
-PUST.forEach(function(t){Pg(t,10)});
-/* ===== LAMPIRAN ===== */
-sect('lamp');C('LAMPIRAN',14,24,true);
-d.setFont('times','bold');d.setFontSize(11);d.text('Lampiran 1. Struktur Kuesioner',MX,y);y+=18;
-Pg('Kuesioner terdiri atas '+items.length+' pernyataan skala Likert 1-5 yang dikelompokkan ke dalam '+gs.length+' aspek dan satu pertanyaan terbuka (kritik dan saran). Daftar pernyataan per aspek adalah sebagai berikut.',9.5);
-var rows1=[];
-gs.forEach(function(g,gi){gmap[g].forEach(function(j,k){rows1.push([k===0?g:'','X'+(items.indexOf(j)+1),s.qs[j].t])})});
-TBL(['Aspek','Kode','Pernyataan'],rows1,8,{0:{cellWidth:150},1:{cellWidth:50},2:{cellWidth:295}});
-d.setFont('times','italic');d.setFontSize(9);d.text('Sumber: Dokumen survei "'+s.title+'".',MX,y);y+=16;
-if(y+80>BTM){d.addPage();y=60}
-d.setFont('times','bold');d.setFontSize(11);d.text('Lampiran 2. Data Mentah Respons (n = '+n+')',MX,y);y+=18;
-Pg('Kolom X1-X'+items.length+' adalah butir pernyataan secara berurutan sesuai Tabel 5 dan Lampiran 1; nilai 1-5 adalah skor Likert. Jawaban kritik dan saran tidak ditampilkan. Data dibagi menjadi dua tabel agar tetap pada ukuran kertas yang sama.',9.5);
-var half=Math.ceil(items.length/2);
-marks['t6']=d.getNumberOfPages();cap('Tabel 6. Data Mentah Respons, Butir X1-X'+half);
-TBL(['No'].concat(items.slice(0,half).map(function(j,i){return'X'+(i+1)})),st.r[s.id].map(function(r,i){return[i+1].concat(items.slice(0,half).map(function(j){var v=r[j];return(v===''||v==null)?'-':v}))}),5.5);
-marks['t7']=d.getNumberOfPages();cap('Tabel 7. Data Mentah Respons, Butir X'+(half+1)+'-X'+items.length);
-TBL(['No'].concat(items.slice(half).map(function(j,i){return'X'+(half+i+1)})),st.r[s.id].map(function(r,i){return[i+1].concat(items.slice(half).map(function(j){var v=r[j];return(v===''||v==null)?'-':v}))}),5.5);
-d.setFont('times','italic');d.setFontSize(9);d.text('Sumber: Ekspor data respons aplikasi SurveiKu.',MX,y);
-/* nomor halaman pojok kanan bawah (skip cover) */
-var N=d.getNumberOfPages();
-for(var i=2;i<=N;i++){d.setPage(i);d.setFont('times','normal');d.setFontSize(10);d.setTextColor(0,0,0);d.text(String(i),PW-MX,PH-28,{align:'right'})}
-return{doc:d,marks:marks}
-}
-var r1=gen({});var r2=gen(r1.marks);var d=r2.doc;
-var buf=d.output('arraybuffer'),fn='laporan-survei-lengkap.pdf',dl=null;
-try{if(window.claude&&claude.use)dl=await claude.use('downloads')}catch(e){}
-if(dl){try{await dl.save({filename:fn,data:buf});return}catch(e){}}d.save(fn)
-}
 </script>
 </body>
 </html>
